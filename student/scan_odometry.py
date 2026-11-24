@@ -8,8 +8,8 @@
 Poses are 3 x 3 transforms, as T in icp.py: `pose` maps a point from the frame of the robot into the world
 (`map`). The messages are ROS messages: `ros2 interface show <type>` lists their fields.
 
-Replace each `raise NotImplementedError("STUDENT ...")` by your code: the comment above it says in words
-what goes there, the task in the handout gives the equation.
+Replace each `raise NotImplementedError("STUDENT ...")` by your code. The red box STUDENT ... in the handout
+says what is given there, what to write and which test checks it.
 """
 import math
 
@@ -19,9 +19,15 @@ from icp import pose_of, se2
 
 
 def scan_to_points(msg):
-    """The points (N x 2) of one sensor_msgs/msg/LaserScan in the frame of the laser; beams without echo dropped.
+    """The points of one scan in the frame of the laser, beams without echo dropped (STUDENT 1.1).
 
     Beam i points at the angle angle_min + i * angle_increment, counter-clockwise from x (forward).
+
+    Args:
+        msg: sensor_msgs/msg/LaserScan.
+
+    Returns:
+        N x 2 numpy array, one point (x, y) per beam with an echo.
     """
     ranges = np.asarray(msg.ranges, dtype=float)
     angles = msg.angle_min + msg.angle_increment * np.arange(len(ranges))
@@ -33,37 +39,49 @@ def scan_to_points(msg):
 
 
 def next_pose(pose, T):
-    """The pose of the robot at the new scan, from its pose at the previous scan and the match T.
+    """The pose of the robot at the new scan (STUDENT 1.6).
 
-    T maps the new scan onto the previous one: it is the pose of the robot now, in the frame of the robot
-    at the previous scan.
+    Args:
+        pose: 3 x 3 transform, the pose at the previous scan: from the frame of the robot there into `map`.
+        T: 3 x 3 transform, the match: maps the new scan onto the previous one, so it is the pose of the
+            robot now in the frame of the robot at the previous scan.
+
+    Returns:
+        3 x 3 transform, the pose at the new scan: from the frame of the robot now into `map`.
     """
     # from the previous frame into the world, after T from the new frame into the previous one
     # TODO STUDENT 1.6
     raise NotImplementedError("STUDENT 1.6")
-
-
 def odom_guess(odom_prev, odom_now):
-    """The T of the odometry between two nav_msgs/msg/Odometry: the pose now, in the frame of the robot before."""
+    """The motion between two odometry messages, the start of ICP in task 2 (STUDENT 2.1).
+
+    Args:
+        odom_prev: nav_msgs/msg/Odometry at the previous scan, T_before.
+        odom_now: nav_msgs/msg/Odometry at the new scan, T_now.
+
+    Returns:
+        3 x 3 transform T_0: the pose now in the frame of the robot before.
+    """
     a, b = odom_prev.pose.pose, odom_now.pose.pose          # each: position (x, y, z) and orientation
     # each pose as a 3 x 3 transform (se2 and yaw are given); then the pose now as the odometry saw it,
     # seen from the pose before: the inverse of the one before, times the one now
     # TODO STUDENT 2.1
     raise NotImplementedError("STUDENT 2.1")
-
-
 def new_keyframe(T, key_dist, key_angle):
-    """Extra task Z.2: True when the newest scan becomes the keyframe, the model of the next matches.
+    """Extra task Z.2: does the newest scan become the keyframe, the model of the next matches?
 
-    T maps the newest scan onto the keyframe: the pose of the robot now, in the frame of the robot at the
-    keyframe. A new keyframe when the robot is more than key_dist (m) away from it or turned by more than
-    key_angle (rad), either way.
+    Args:
+        T: 3 x 3 transform, maps the newest scan onto the keyframe: the pose of the robot now in the frame
+            of the robot at the keyframe.
+        key_dist: m; farther than this from the keyframe: a new one.
+        key_angle: rad; turned by more than this, either way: a new one.
+
+    Returns:
+        True for a new keyframe.
     """
     # how far the robot is from the keyframe and how much it turned (pose_of is given), then the two tests
     # TODO STUDENT Z.2
     raise NotImplementedError("STUDENT Z.2")
-
-
 def yaw(q):
     """The heading of a quaternion (geometry_msgs/msg/Quaternion) that turns only about z."""
     return math.atan2(2.0 * (q.w * q.z + q.x * q.y), 1.0 - 2.0 * (q.y * q.y + q.z * q.z))

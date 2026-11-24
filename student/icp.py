@@ -13,10 +13,15 @@ The four steps of the script, section 4.1.3, and where they are:
        pairs_kept        the weights of eq. 4.3: a pair too far apart does not count  STUDENT 1.7
        closest_points_kdtree   step 1 with a kd-tree                                  extra task Z.1
 
-Replace each `raise NotImplementedError("STUDENT ...")` by your code: the comment above it says in words
-what goes there, the task in the handout gives the equation. numpy: `A @ B` is the matrix product,
-`M.mean(axis=0)` the mean of every column, `M[:, 0]` the first column, `np.sum(a * b)` the sum of the
-element-wise products.
+Replace each `raise NotImplementedError("STUDENT ...")` by your code. The red box STUDENT ... in the handout
+says what is given there, what to write and which test checks it.
+
+numpy (the box in the handout, section "Getting started"):
+    M[:, 0], M[:, 1]        the column of all x, of all y
+    M.mean(axis=0)          the mean of every column: one point (x, y)
+    M - c                   c subtracted from every row
+    a * b, np.sum(a)        element by element; the sum of all entries
+    A @ B                   the matrix product
 """
 import math
 
@@ -24,9 +29,15 @@ import numpy as np
 
 
 def closest_points(D, M):
-    """Step 1, brute force: for every row d_j of D the index of the closest row of M, and its distance.
+    """Step 1, brute force: for every point d_j of D the closest point of M (STUDENT 1.2).
 
-    Returns (index, distance): two arrays of N_d numbers. M[index[j]] is the partner of D[j].
+    Args:
+        D: N_d x 2 numpy array, the data set.
+        M: N_m x 2 numpy array, the model set.
+
+    Returns:
+        A tuple (index, distance) of two arrays of N_d numbers: M[index[j]] is the partner of D[j],
+        distance[j] the distance between the two (not squared).
     """
     diff = D[:, None, :] - M[None, :, :]               # every d_j minus every m_i: N_d x N_m x 2
     # the squared distance of every d_j to every m_i (sum over the last axis of diff); then per row the
@@ -37,7 +48,15 @@ def closest_points(D, M):
 
 
 def best_transform(M, D):
-    """Step 2: the T that maps the pairs (D[i], M[i]) onto each other best, eq. 4.4 (row i is pair i)."""
+    """Step 2: the T that maps the pairs (D[i], M[i]) onto each other best, eq. 4.4 (STUDENT 1.3, 1.4).
+
+    Args:
+        M: N x 2 numpy array, the partners in the model.
+        D: N x 2 numpy array, the data points; row i of M and row i of D are pair i.
+
+    Returns:
+        T: 3 x 3 transform of eq. 4.18 with phi of eq. 4.14 and t of eq. 4.17.
+    """
     # the two centroids, and both sets shifted by their own centroid (eq. 4.5 to 4.8)
     # TODO STUDENT 1.3
     raise NotImplementedError("STUDENT 1.3")
@@ -48,12 +67,19 @@ def best_transform(M, D):
 
 
 def icp(M, D, T_init=None, max_iter=50, eps=1e-7, d_max=0.0, kdtree=False):
-    """The ICP loop. Returns (T, info): T maps D onto M, info says how it went.
+    """The ICP loop, steps 1 to 4 of the script (STUDENT 1.5 is step 3).
 
-    T_init   where D starts (task 2: the guess of the odometry); None = the identity, D as it is
-    eps      step 4: stop when the error (eq. 4.4, m^2) changed by less than this
-    d_max    pairs farther apart than this do not count (STUDENT 1.7); 0 = every pair counts
-    kdtree   step 1 with a kd-tree instead of brute force (extra task Z.1)
+    Args:
+        M: N_m x 2 numpy array, the model (the older scan).
+        D: N_d x 2 numpy array, the data (the newer scan).
+        T_init: 3 x 3 transform where D starts (task 2: the guess of the odometry); None = the identity.
+        max_iter: At most this many iterations.
+        eps: Step 4: stop when the error of eq. 4.4 (m^2) changed by less than this.
+        d_max: Pairs farther apart than this do not count (STUDENT 1.7); 0 = every pair counts.
+        kdtree: Step 1 with a kd-tree instead of brute force (extra task Z.1).
+
+    Returns:
+        A tuple (T, info): T, 3 x 3, maps D onto M; info, a dict with iterations, error, pairs and points.
     """
     T = np.eye(3) if T_init is None else np.array(T_init, dtype=float)
     D_now = transform(T, D)                            # D, moved by the transform so far
@@ -82,19 +108,30 @@ def icp(M, D, T_init=None, max_iter=50, eps=1e-7, d_max=0.0, kdtree=False):
 
 
 def pairs_kept(distance, d_max):
-    """The weights of eq. 4.3: True for a pair that counts, False for one farther apart than d_max.
+    """The weights omega of eq. 4.3: a pair counts, or it does not (STUDENT 1.7).
 
-    d_max = 0 switches it off: every pair counts, as in eq. 4.3 with every weight 1.
+    Args:
+        distance: Array of N numbers, the distance of every pair in m.
+        d_max: Pairs farther apart than this do not count; 0 switches it off (every pair counts).
+
+    Returns:
+        Array of N booleans, True for a pair that counts.
     """
     if d_max <= 0.0:
         return np.ones(len(distance), dtype=bool)
     # True for every pair whose distance is at most d_max: one comparison of the whole array
     # TODO STUDENT 1.7
     raise NotImplementedError("STUDENT 1.7")
-
-
 def closest_points_kdtree(D, tree):
-    """Extra task Z.1: step 1 with a kd-tree of M (scipy.spatial.cKDTree), the same (index, distance)."""
+    """Extra task Z.1: step 1 with a kd-tree of M instead of brute force.
+
+    Args:
+        D: N_d x 2 numpy array, the data set.
+        tree: scipy.spatial.cKDTree of the model set M, built once per match by icp().
+
+    Returns:
+        The same tuple (index, distance) as closest_points.
+    """
     # one call of tree.query for all rows of D; mind the order of the two arrays it gives back
     # TODO STUDENT Z.1
     raise NotImplementedError("STUDENT Z.1")

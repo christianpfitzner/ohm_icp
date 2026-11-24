@@ -31,6 +31,7 @@
 \addtokomafont{disposition}{\color{ohmred}}
 \addtokomafont{section}{\Large}
 \addtokomafont{subsection}{\large}
+\addtokomafont{subsubsection}{\normalsize}
 \setkomafont{pageheadfoot}{\small\color{ohmgrey}}
 \setkomafont{pagenumber}{\small\bfseries\color{ohmred}}
 \clearpairofpagestyles
@@ -46,20 +47,28 @@
 
 \newcommand{\thema}[1]{\texttt{#1}}
 \newcommand{\datei}[1]{\texttt{#1}}
-\newcommand{\minutes}[1]{\hfill{\normalsize\mdseries\color{ohmgrey}\faClock[regular]~#1 min}}
+\newcommand{\minutes}[1]{\texorpdfstring{\hfill{\normalsize\mdseries\color{ohmgrey}\faClock[regular]~#1 min}}{}}
 \newcommand{\matsym}[1]{\mathbf{#1}}
 \renewcommand{\vec}[1]{\mathbf{#1}}
 \newcommand{\T}{^{\mathsf{T}}}
 
+% ---------------------------------------------------------------- solutions
+% \solution{<file>}: the answers in docs/solutions/<file>.tex, only in icp_solution.pdf (make solution). The
+% students' repository has no docs/solutions/, so there the command does nothing.
+\newcommand{\solution}[1]{\ifdefined\withsolution\InputIfFileExists{solutions/#1}{}{}\fi}
+
 % ---------------------------------------------------------------- boxes
 \tcbset{base/.style={enhanced, breakable, boxrule=0pt, arc=1.5pt, left=8pt, right=8pt,
         top=5pt, bottom=5pt, before skip=8pt, after skip=8pt}}
-% \begin{todo}{1.3}: the block STUDENT 1.3, with its hint command at the end of the last line
-\newcommand{\hintcmd}[1]{\unskip\nobreak\hfil\penalty50\hskip1em\null\nobreak\hfil
-        \mbox{\small\color{ohmgrey}\faLightbulb[regular]~\texttt{python3 hint.py #1}}{\parfillskip=0pt\par}}
+% \begin{todo}{1.3} \where{...} \given{...} \result{...} \test{...} \end{todo}: the block STUDENT 1.3 of the code
 \newtcolorbox{todo}[1]{base, colback=ohmred!5, borderline west={2.5pt}{0pt}{ohmred},
-        title={\faPen~STUDENT #1}, coltitle=ohmred, colbacktitle=ohmred!5, fonttitle=\bfseries,
-        attach title to upper={\quad}, after upper={\hintcmd{#1}}}
+        title={\faPen~STUDENT #1\hfill{\mdseries\small\color{ohmgrey}\faLightbulb[regular]~\texttt{python3 hint.py #1}}},
+        coltitle=ohmred, colbacktitle=ohmred!5, fonttitle=\bfseries, toptitle=2pt, bottomtitle=0pt, unbreakable}
+\newcommand{\todorow}[2]{\par\noindent\raggedright\hangindent=1.6cm\hangafter=1\makebox[1.6cm][l]{\color{ohmgrey}#1}#2\par}
+\newcommand{\where}[1]{\todorow{where}{#1}}
+\newcommand{\given}[1]{\todorow{given}{#1}}
+\newcommand{\result}[1]{\todorow{write}{#1}}
+\newcommand{\test}[1]{\todorow{test}{#1}}
 \newtcolorbox{script}[1]{base, colback=black!3, borderline west={2.5pt}{0pt}{ohmgrey},
         title={\faBook~Lecture script, #1}, coltitle=ohmgrey, colbacktitle=black!3,
         fonttitle=\small\bfseries, toptitle=2pt, bottomtitle=0pt}
@@ -94,6 +103,7 @@
 \setlist[itemize,1]{leftmargin=*,itemsep=2pt,topsep=2pt}
 
 \begin{document}
+\ifdefined\withsolution\InputIfFileExists{solutions/style}{}{}\fi
 \sloppy
 
 % ---------------------------------------------------------------- title
@@ -203,14 +213,15 @@ The driver steers by the exact pose on \thema{/muster/truth}. Your node never re
 to find the motion from the scans (and the odometry) alone. The monitor compares with the truth.
 
 \paragraph{Your files.} \datei{student/icp.py} (the algorithm) and \datei{student/scan\_odometry.py} (from
-the messages to the points, from the matches to the pose). You write only the few lines in the middle, marked
+the messages to the points, from the matches to the pose). You write the lines marked
 \begin{lstlisting}
 # the two centroids, and both sets shifted by their own centroid (eq. 4.5 to 4.8)
 # TODO STUDENT 1.3
 raise NotImplementedError("STUDENT 1.3")
 \end{lstlisting}
-The comment above it says in words what goes there; the equation is in the task of this handout. Replace the
-\thema{raise} line by your code.
+Replace the \thema{raise} line by your code. Each block has a red box in its task: \emph{where} the block is,
+what is \emph{given} there (variables already set, in the notation of the script), what to \emph{write}, and the
+\emph{test} that checks it.
 
 \begin{note}
 \textbf{numpy} for the point sets: a set of \(N\) points is an \(N\times2\) array, one point per row.
@@ -315,6 +326,7 @@ the range of a beam that hits nothing & \\
 A beam that hits nothing is not missing: it reads \thema{range\_max}. It is no point of a wall, and your code
 has to drop it.
 \end{checkpoint}
+\solution{task0}
 
 \newpage
 \section{Task 1: ICP on two point sets\minutes{40}}
@@ -354,23 +366,38 @@ and as one transform
 \end{script}
 
 \begin{todo}{1.2}
-\thema{closest\_points(D, M)}, step 1, brute force: for every row of \thema{D} the index of the closest row of
-\thema{M} and its distance. \thema{diff}, all differences \(\vec d_j - \vec m_i\), is given.
+\where{\datei{icp.py}, \thema{closest\_points(D, M)}, step 1, brute force}
+\given{\thema{D} (\(N_d \times 2\)), \thema{M} (\(N_m \times 2\)); \thema{diff}, all differences
+       \(\vec d_j - \vec m_i\), an \(N_d \times N_m \times 2\) array}
+\result{\thema{index}: for every row \(j\) of \thema{D} the row of the closest \(\vec m_i\); \thema{distance}:
+       that distance, not squared. Both have \(N_d\) entries}
+\test{\thema{pytest -k task1\_2}}
 \end{todo}
 
 \begin{todo}{1.3}
-\thema{best\_transform(M, D)}: the centroids and the shifted sets (4.5--4.8). Row \(i\) of \thema{M} and of
-\thema{D} is pair \(i\).
+\where{\datei{icp.py}, \thema{best\_transform(M, D)}, first block}
+\given{\thema{M}, \thema{D}, both \(N \times 2\): row \(i\) of \thema{M} and row \(i\) of \thema{D} are pair \(i\)}
+\result{\thema{c\_m} \(= \vec c_m\), \thema{c\_d} \(= \vec c_d\), \thema{Mc} \(= M'\), \thema{Dc} \(= D'\) of
+       (4.5--4.8)}
+\test{with 1.4: \thema{pytest -k task1\_3\_4}}
 \end{todo}
 
 \begin{todo}{1.4}
-\thema{best\_transform}: \(\phi\) with (4.14) and \(\vec t\) with (4.17). \thema{rotation(phi)} and
-\thema{se2(x, y, phi)} are given.
+\where{\datei{icp.py}, \thema{best\_transform(M, D)}, second block}
+\given{\thema{c\_m}, \thema{c\_d}, \thema{Mc}, \thema{Dc} from 1.3; \thema{rotation(phi)} \(= \matsym R(\phi)\),
+       \(2 \times 2\)}
+\result{\thema{phi} \(= \phi\) of (4.14) with \thema{math.atan2}, \thema{t} \(= \vec t\) of (4.17). The
+       \thema{return se2(...)} of (4.18) is below your lines}
+\test{\thema{pytest -k task1\_3\_4}: the exercise of the script and known motions}
 \end{todo}
 
 \begin{todo}{1.5}
-\thema{icp(M, D)}, step 3: move \thema{D\_now} by the step \thema{T\_step}, and put \thema{T\_step} on top of
-the transform so far, \thema{T}. Steps 1, 2 and 4 are given around it.
+\where{\datei{icp.py}, \thema{icp(M, D)}, step 3 of the loop; steps 1, 2 and 4 are given around it}
+\given{\thema{D\_now}, the points of \(D\) moved so far; \thema{T}, the transform so far; \thema{T\_step}, the
+       result of step 2 in this iteration; \thema{transform(T, P)} moves every row of \thema{P}}
+\result{two lines: \thema{D\_now} moved by \thema{T\_step}, then \thema{T} with \thema{T\_step} on top of it
+       (the note below)}
+\test{\thema{pytest -k task1\_5}}
 \end{todo}
 
 \begin{note}
@@ -388,6 +415,7 @@ room with a box in it, moved and turned. Tests 1.1, 1.6 and 1.7 fail until the n
 \thema{pytest -k "task1 and not task1\_1 and not task1\_6 and not task1\_7"} passes. Why is one iteration
 enough for the exercise of the script, and not for the room?
 \end{checkpoint}
+\solution{task1a}
 
 \newpage
 \section{Task 1: ICP in the loop\minutes{20}}
@@ -399,17 +427,23 @@ second) becomes the data \(D\): ICP maps it onto the model, the result \(\matsym
 in between. Then the new scan is the model for the next match.
 
 \begin{todo}{1.1}
-\datei{scan\_odometry.py}, \thema{scan\_to\_points(msg)}: the points of one scan in the frame of the laser,
-\((r \cos\alpha,\ r \sin\alpha)\) with \(\alpha\) = \thema{angle\_min} + \(i\,\cdot\) \thema{angle\_increment}.
-Drop every beam without an echo (\cref{tab:scan}).
+\where{\datei{scan\_odometry.py}, \thema{scan\_to\_points(msg)}}
+\given{\thema{msg}, one \thema{LaserScan}; \thema{ranges} \(= r_i\) and \thema{angles} \(= \alpha_i =\)
+       \thema{angle\_min} \(+\, i \cdot{}\) \thema{angle\_increment} as numpy arrays}
+\result{\thema{points}, \(N \times 2\): \((r_i \cos\alpha_i,\ r_i \sin\alpha_i)\) of every beam with an echo.
+       Drop every beam without one (\cref{tab:scan}) and every one below \thema{range\_min}}
+\test{\thema{pytest -k task1\_1}}
 \end{todo}
 
 \(\matsym T\) maps the new scan onto the old one: it is the pose of the robot now, in the frame of the robot at
 the old scan. The pose at the old scan maps that frame into the hall.
 
 \begin{todo}{1.6}
-\thema{next\_pose(pose, T)}: the pose at the new scan, from the pose at the old scan and \(\matsym T\). Both
-are \(3\times3\) transforms.
+\where{\datei{scan\_odometry.py}, \thema{next\_pose(pose, T)}}
+\given{\thema{pose}, the pose at the old scan (frame of the robot there \(\to\) \thema{map}); \thema{T}, the
+       match (frame of the robot now \(\to\) frame of the robot at the old scan); both \(3\times3\)}
+\result{the pose at the new scan, frame of the robot now \(\to\) \thema{map}: one product}
+\test{\thema{pytest -k task1\_6}}
 \end{todo}
 
 Start the node. It starts where the odometry is. Watch RViz: grey the model, amber the new scan where ICP
@@ -442,6 +476,7 @@ ICP & & & & \\
 The ICP path has about the right shape, but it is too short, and its heading is no better than the one of
 the odometry. The next task finds out why.
 \end{checkpoint}
+\solution{task1b}
 
 \newpage
 \section{Task 1: pairs that do not belong\minutes{15}}
@@ -454,8 +489,12 @@ range. Step 1 still finds a closest point for each of them, a wrong pair. Wrong 
 apart than \thema{d\_max}.
 
 \begin{todo}{1.7}
-\datei{icp.py}, \thema{pairs\_kept(distance, d\_max)}: \thema{True} for every pair whose distance is at most
-\thema{d\_max}.
+\where{\datei{icp.py}, \thema{pairs\_kept(distance, d\_max)}}
+\given{\thema{distance}, the distance of every pair, a numpy array; \thema{d\_max} \(> 0\) (0 is handled above
+       your block)}
+\result{the weights \(\omega\) of (4.3) as an array of \thema{True}/\thema{False}: \thema{True} for every pair
+       whose distance is at most \thema{d\_max}. One comparison, no loop}
+\test{\thema{pytest -k task1\_7}}
 \end{todo}
 
 The default is \thema{d\_max} = 0.3\,m. Run one lap with it, then one with 1.0\,m. Fill in \cref{tab:dmax}
@@ -488,6 +527,7 @@ The default is \thema{d\_max} = 0.3\,m. Run one lap with it, then one with 1.0\,
 \thema{pytest -k task1} passes. With \thema{d\_max} = 0.3\,m ICP alone is better than the odometry in
 heading by more than a factor two. In position it is not better: its path is still too short.
 \end{checkpoint}
+\solution{task1c}
 
 \newpage
 \section{Task 1: how far apart?\minutes{20}}
@@ -538,6 +578,7 @@ each (\cref{tab:every}, the row 10 is from \cref{tab:dmax}).
 Explain with \cref{tab:every}: too close and the small errors of many matches add up; too far and ICP starts
 outside the valley of the right minimum. The script calls this convergence to a \emph{local} minimum.
 \end{checkpoint}
+\solution{task1d}
 
 \newpage
 \section{Task 2: ICP with odometry\minutes{45}}
@@ -555,8 +596,12 @@ in the frame of the robot at the old scan:
 ICP stays as it is.
 
 \begin{todo}{2.1}
-\datei{scan\_odometry.py}, \thema{odom\_guess(odom\_prev, odom\_now)}: \(\matsym T_0\) from two
-\thema{nav\_msgs/msg/Odometry}. \thema{se2} and \thema{yaw} are given.
+\where{\datei{scan\_odometry.py}, \thema{odom\_guess(odom\_prev, odom\_now)}}
+\given{\thema{a}, \thema{b}: the poses of the two \thema{nav\_msgs/msg/Odometry} (\thema{a.position.x},
+       \thema{a.orientation}, \dots); \thema{se2(x, y, phi)} and \thema{yaw(q)} (heading of a quaternion)}
+\result{\(\matsym T_\text{before}\) from \thema{a}, \(\matsym T_\text{now}\) from \thema{b}, and
+       \(\matsym T_0\) of the equation above, returned}
+\test{\thema{pytest -k task2}}
 \end{todo}
 
 Start the node with \thema{task:=2} and try the values of \cref{tab:odom}, one lap each.
@@ -594,6 +639,7 @@ Start the node with \thema{task:=2} and try the values of \cref{tab:odom}, one l
 \thema{pytest -k task2} passes. After one lap ICP with odometry is more than five times better than the
 odometry, in position and in heading. Show the plots of \thema{plot\_run.py} for task 1 and task 2.
 \end{checkpoint}
+\solution{task2}
 
 \newpage
 \section{Extra task: the kd-tree\minutes{15}}
@@ -607,8 +653,11 @@ Step 1 is the expensive one. Brute force compares every point of \(D\) with ever
 function instead of \thema{closest\_points}.
 
 \begin{todo}{Z.1}
-\datei{icp.py}, \thema{closest\_points\_kdtree(D, tree)}: the same \thema{(index, distance)} as
-\thema{closest\_points}, with one call of \thema{tree.query(D)}.
+\where{\datei{icp.py}, \thema{closest\_points\_kdtree(D, tree)}}
+\given{\thema{D}, \(N_d \times 2\); \thema{tree}, a \thema{cKDTree} of \(M\), built by \thema{icp}}
+\result{the same \thema{index} and \thema{distance} as \thema{closest\_points}, with one call of
+       \thema{tree.query(D)}. Mind the order of the two arrays it returns}
+\test{\thema{pytest -k extra\_1}}
 \end{todo}
 
 \begin{itemize}
@@ -617,6 +666,7 @@ function instead of \thema{closest\_points}.
   \item Brute force needs \(N_d N_m\) distances per iteration. How many is that for two scans of 300 points?
         And for two 3D scans of 100\,000 points each?
 \end{itemize}
+\solution{extra1}
 
 \newpage
 \section{Extra task: every scan\hfill{\normalsize\mdseries\color{ohmgrey}if time is left}}
@@ -637,9 +687,12 @@ does the bookkeeping. It needs the kd-tree of \cref{sec:extra}: brute force take
 between two scans.
 
 \begin{todo}{Z.2}
-\datei{scan\_odometry.py}, \thema{new\_keyframe(T, key\_dist, key\_angle)}: \thema{True} when the robot is
-farther than \thema{key\_dist} from the keyframe or turned by more than \thema{key\_angle} (radians), in
-either direction.
+\where{\datei{scan\_odometry.py}, \thema{new\_keyframe(T, key\_dist, key\_angle)}}
+\given{\thema{T}, the pose of the robot now in the frame of the robot at the keyframe; \thema{key\_dist} in m,
+       \thema{key\_angle} in radians; \thema{pose\_of(T)} gives \((x, y, \phi)\)}
+\result{\thema{True} when the robot is farther than \thema{key\_dist} from the keyframe or turned by more than
+       \thema{key\_angle}, in either direction}
+\test{\thema{pytest -k extra\_2}}
 \end{todo}
 
 The default is 0.5\,m and 20\,\textdegree. Run one lap each with the values of \cref{tab:keyframe}
@@ -670,6 +723,7 @@ The default is 0.5\,m and 20\,\textdegree. Run one lap each with the values of \
 \end{itemize}
 
 \expected[\thema{keyframe:=true}; ]{keyframe}
+\solution{extra2}
 
 \section{Outlook: a map}
 \label{sec:outlook}

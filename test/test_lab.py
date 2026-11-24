@@ -106,3 +106,16 @@ def test_the_nodes_are_executable():
         assert os.access(path, os.X_OK), rel
         with open(path, encoding="utf-8") as handle:
             assert handle.readline().startswith("#!/usr/bin/env python3"), rel
+
+
+def test_the_template_leaves_the_solutions_out():
+    if not os.path.exists(os.path.join(ROOT, "tools", "make_template.py")):
+        pytest.skip("this is the template: tools/ stays with the solution")
+    sys.path.insert(0, os.path.join(ROOT, "tools"))
+    import make_template
+    docs = os.path.join(ROOT, "docs")
+    left_out = make_template.ignored(docs, ["icp.tex", "icp.pdf", "icp_solution.pdf", "solutions"])
+    assert sorted(left_out) == ["icp_solution.pdf", "solutions"]
+    with open(os.path.join(docs, "icp.tex"), encoding="utf-8") as handle:
+        tex = handle.read()
+    assert "supervisor only" not in tex, "solution text belongs in docs/solutions/, not in icp.tex"
