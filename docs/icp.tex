@@ -144,7 +144,8 @@ Two scans taken a moment apart see the same racks and walls, a little shifted an
 maps the new scan onto the old one is the motion of the robot in between. ICP finds it. Chain all these
 motions and you have the pose of the robot: odometry from the laser.
 \begin{itemize}
-  \item \textbf{Task 1}: ICP alone, after Besl and McKay. Each match starts at ``the robot did not move''.
+  \item \textbf{Task 1}: ICP alone, after Besl and McKay. Each match starts at ``the robot did not move''. First
+        on made-up point sets and on two scans from a file, without ROS; then on the scans of the robot.
   \item \textbf{Task 2}: ICP with the odometry: each match starts where the odometry says the robot went.
   \item \textbf{Task 3}: a map. You drive the robot through the hall yourself, \thema{slam\_toolbox}, the SLAM
         package of ROS, builds an occupancy grid and corrects the odometry.
@@ -166,14 +167,14 @@ motions and you have the pose of the robot: odometry from the laser.
 \toprule
 min & task & done when \\
 \midrule
-0--15 & \cref{sec:task0} The scan & \cref{tab:scan} is filled in \\
-15--55 & \cref{sec:task1} ICP on two point sets & \thema{pytest -k task1} passes up to 1.5 \\
-55--75 & \cref{sec:task1b} ICP in the loop & \cref{tab:alone} is filled in \\
-75--90 & \cref{sec:task1c} Pairs that do not belong & \cref{tab:dmax} is filled in \\
-90--125 & \cref{sec:task2} ICP with odometry & \cref{tab:odom} is filled in \\
+0--40 & \cref{sec:task1} ICP on two point sets & \thema{pytest -k task1} passes up to 1.5 \\
+40--50 & \cref{sec:twoscans} Two scans, without the simulator & row 0 of \cref{tab:two} is filled in \\
+50--60 & \cref{sec:task0} The scan as a message & \cref{tab:scan} is filled in \\
+60--80 & \cref{sec:task1b} ICP in the loop & \cref{tab:alone} is filled in \\
+80--95 & \cref{sec:task1c} Pairs that do not belong & \cref{tab:two} and \cref{tab:dmax} are filled in \\
+95--125 & \cref{sec:task2} ICP with odometry & \cref{tab:odom} is filled in \\
 125--135 & break & \\
 135--180 & \cref{sec:task3} A map with \thema{slam\_toolbox} & the map is saved, \cref{tab:slam} is filled in \\
-& \cref{sec:extra2} Extra task: every scan & if time is left \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -222,7 +223,8 @@ sudo apt install ros-jazzy-slam-toolbox ros-jazzy-teleop-twist-keyboard ros-jazz
 \end{lstlisting}
 
 \paragraph{Simulator.} One launch file starts the simulator in the hall \thema{production}, the driver, the
-monitor and RViz. The robot starts to drive at once.
+monitor and RViz. The robot starts to drive at once. The first two parts of task 1 do without it: you need it
+from \cref{sec:task0} on.
 \begin{lstlisting}
 ros2 launch ohm_icp icp.launch.py
 \end{lstlisting}
@@ -299,57 +301,9 @@ when you ask too early.
 \end{figure}
 
 \clearpage
-\section{Task 0: the scan\minutes{15}}
-\label{sec:task0}
-\running{}{(nothing yet)}
-
-Before you match scans, look at one. In terminal 3:
-\begin{lstlisting}
-ros2 topic hz /muster/scan
-\end{lstlisting}
-\begin{lstlisting}
-ros2 topic echo --once /muster/scan
-\end{lstlisting}
-\begin{lstlisting}
-ros2 interface show sensor_msgs/msg/LaserScan
-\end{lstlisting}
-\thema{echo} prints a long list of \thema{ranges}. Add \thema{-{}-field angle\_increment} (or another field)
-to see one field only. Fill in \cref{tab:scan}.
-
-\begin{table}[ht]\centering
-\renewcommand{\arraystretch}{1.5}
-\caption{The laser scanner. Fill in.}
-\label{tab:scan}
-\begin{tabular}{@{}>{\raggedright\arraybackslash}p{7.4cm}p{6.0cm}@{}}
-\toprule
-& \thema{/muster/scan} \\
-\midrule
-message type & \\
-scans per second & \\
-frame of the points (\thema{header.frame\_id}) & \\
-\thema{angle\_min}, \thema{angle\_increment} (in degrees) & \\
-number of beams & \\
-\thema{range\_min}, \thema{range\_max} & \\
-the range of a beam that hits nothing & \\
-\bottomrule
-\end{tabular}
-\end{table}
-
-\begin{itemize}
-  \item Beam 0 points forward (\(x\) of the robot). In which direction does beam 90 point?
-  \item Watch the simulator window: the scan is drawn as dots. Which beams hit nothing on the loop?
-\end{itemize}
-
-\begin{checkpoint}
-A beam that hits nothing is not missing: it reads \thema{range\_max}. It is no point of a wall, and your code
-has to drop it.
-\end{checkpoint}
-\solution{task0}
-
-\newpage
 \section{Task 1: ICP on two point sets\minutes{40}}
 \label{sec:task1}
-\running{}{(nothing yet, the tests first)}
+\runningterms{terminal 3 & \texttt{python3 -m pytest test/test\_icp.py -q -k task1} \quad (no simulator yet)}
 
 First the algorithm itself, without ROS: \datei{icp.py}, the four steps of the script.
 
@@ -436,6 +390,105 @@ enough for the exercise of the script, and not for the room?
 \solution{task1a}
 
 \newpage
+\section{Task 1: two scans, without the simulator\minutes{10}}
+\label{sec:twoscans}
+\runningterms{terminal 3 & \texttt{python3 student/two\_scans.py} \quad (in the folder \datei{ohm\_icp}; no simulator)}
+
+Now two real scans of the hall, saved to files. The robot took them 1.5\,s apart where the loop turns up the
+right side of the rack (\cref{fig:hall}). \datei{data/scan1.txt} is the model \(M\), \datei{data/scan2.txt}
+the data \(D\): one point \(x\ y\) per line, in metres, in the frame of the laser. \datei{student/two\_scans.py}
+(given) reads both, runs your \thema{icp()} on them and draws one iteration after the other: \(M\) grey,
+\(D\) where ICP starts amber, \(D\) after the iteration red, the pairs of step 1 light blue. A key or a click
+shows the next iteration. The terminal prints a line per iteration, at the end the true motion of the robot
+(from the simulator) and how far ICP is off.
+
+\begin{table}[ht]\centering
+\renewcommand{\arraystretch}{1.4}
+\caption{The two scans. Fill in the row 0 now, the other two in \cref{sec:task1c}.}
+\label{tab:two}
+\begin{tabular}{@{}p{2.0cm}p{2.0cm}p{2.0cm}p{3.6cm}p{3.2cm}@{}}
+\toprule
+\thema{-{}-d-max} in m & iterations & pairs that count & ICP: \(x\), \(y\) in m, \(\phi\) in \textdegree & off by, m and \textdegree \\
+\midrule
+0 (all pairs) & & & & \\
+0.3 & & & & \\
+1.0 & & & & \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{itemize}
+  \item The true motion is 0.73\,m. How far does the first iteration move \(D\)? Why so little?
+  \item Watch the pairs of the last iterations. Which points of \(D\) have no partner in \(M\), because scan 1 did
+        not see that wall? Where do they pull \(D\)?
+  \item The error no longer gets smaller and ICP stops, 0.2\,m off. Is that the smallest error (4.4) there is?
+        What did ICP find?
+\end{itemize}
+
+\begin{seebox}
+  \centering\resizebox{0.85\linewidth}{!}{\input{figures/two_scans.tikz}}\par\smallskip
+  \raggedright{\footnotesize\color{ohmgrey}\thema{two\_scans.py} with every pair counting: grey \(M\), amber
+    \(D\) at the start, red \(D\) at the end, light blue every third pair of the last iteration. Terminal 3:}
+  \lstinputlisting[basicstyle=\ttfamily\scriptsize, aboveskip=2pt, belowskip=0pt, xleftmargin=4pt,
+                   framexleftmargin=3pt, breakindent=1.5em]{figures/term_two_scans.txt}
+\end{seebox}
+
+\begin{checkpoint}
+ICP converges, but not to the truth: every point of \(D\) gets a partner, also the points of a wall that is
+only in scan 2. \Cref{sec:task1c} gives these pairs the weight 0.
+\end{checkpoint}
+\solution{twoscans}
+
+\newpage
+\section{Task 1: the scan as a message\minutes{10}}
+\label{sec:task0}
+\running{}{(nothing yet)}
+
+From now on the scans come from the simulator, 20 times a second, as messages of ROS. Start it
+(terminal 1). Before your node turns them into points, look at one. In terminal 3:
+\begin{lstlisting}
+ros2 topic hz /muster/scan
+\end{lstlisting}
+\begin{lstlisting}
+ros2 topic echo --once /muster/scan
+\end{lstlisting}
+\begin{lstlisting}
+ros2 interface show sensor_msgs/msg/LaserScan
+\end{lstlisting}
+\thema{echo} prints a long list of \thema{ranges}. Add \thema{-{}-field angle\_increment} (or another field)
+to see one field only. Fill in \cref{tab:scan}.
+
+\begin{table}[ht]\centering
+\renewcommand{\arraystretch}{1.5}
+\caption{The laser scanner. Fill in.}
+\label{tab:scan}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{7.4cm}p{6.0cm}@{}}
+\toprule
+& \thema{/muster/scan} \\
+\midrule
+message type & \\
+scans per second & \\
+frame of the points (\thema{header.frame\_id}) & \\
+\thema{angle\_min}, \thema{angle\_increment} (in degrees) & \\
+number of beams & \\
+\thema{range\_min}, \thema{range\_max} & \\
+the range of a beam that hits nothing & \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{itemize}
+  \item Beam 0 points forward (\(x\) of the robot). In which direction does beam 90 point?
+  \item Watch the simulator window: the scan is drawn as dots. Which beams hit nothing on the loop?
+\end{itemize}
+
+\begin{checkpoint}
+A beam that hits nothing is not missing: it reads \thema{range\_max}. It is no point of a wall, and your code
+has to drop it.
+\end{checkpoint}
+\solution{task0}
+
+\newpage
 \section{Task 1: ICP in the loop\minutes{20}}
 \label{sec:task1b}
 \running{}{-p task:=1 -p d\_max:=0}
@@ -515,8 +568,11 @@ apart than \thema{d\_max}.
 \test{\thema{pytest -k task1\_7}}
 \end{todo}
 
-The default is \thema{d\_max} = 0.3\,m. Run one lap with it, then one with 1.0\,m. Fill in \cref{tab:dmax}
-(the row 0 is from \cref{tab:alone}).
+First the two scans of \cref{sec:twoscans} again, in terminal 3: \thema{python3 student/two\_scans.py
+-{}-d-max 0.3}, then with 1.0. Fill in \cref{tab:two}. Watch the pairs of the far wall.
+
+Then the loop. The default of the node is \thema{d\_max} = 0.3\,m. Run one lap with it, then one with
+1.0\,m. Fill in \cref{tab:dmax} (the row 0 is from \cref{tab:alone}).
 
 \begin{table}[ht]\centering
 \renewcommand{\arraystretch}{1.4}
@@ -534,9 +590,9 @@ The default is \thema{d\_max} = 0.3\,m. Run one lap with it, then one with 1.0\,
 \end{table}
 
 \begin{itemize}
-  \item Why does 1.0\,m help less than 0.3\,m?
-  \item The robot moves 25\,cm between two matches on a straight. What would happen with \thema{d\_max} = 0.1\,m?
-        Try it.
+  \item On the two scans 1.0\,m is as good as 0.3\,m. On the loop it helps less. Why?
+  \item The robot moved 0.73\,m between the two scans, 25\,cm between two matches on a straight. What would
+        happen with \thema{d\_max} = 0.1\,m? Try it on the two scans.
 \end{itemize}
 
 \expected[\thema{d\_max:=0.3}; ]{alone}
@@ -548,7 +604,7 @@ heading by more than a factor two. In position it is not better: its path is sti
 \solution{task1c}
 
 \newpage
-\section{Task 2: ICP with odometry\minutes{35}}
+\section{Task 2: ICP with odometry\minutes{30}}
 \label{sec:task2}
 \running{}{-p task:=1 -p every:=20 \textsf{, then} -p task:=2 \textsf{ with the rows of \cref{tab:odom}}}
 
@@ -777,64 +833,5 @@ maps per second on \thema{/map} & \\
 \thema{muster/odom}, and what does it say? Why does the error of \thema{slam\_toolbox} stay at a few centimetres?
 \end{checkpoint}
 \solution{task3}
-
-\newpage
-\section{Extra task: every scan\hfill{\normalsize\mdseries\color{ohmgrey}if time is left}}
-\label{sec:extra2}
-\running{}{-p task:=1 -p keyframe:=true}
-
-ICP alone came out some 6\,\% short in \cref{tab:dmax}: each match finds a little too little motion. The beams of
-both scans hit a wall at almost the same places, and ICP stops where every point sits on its old neighbour, a
-local minimum. Every match is a link of the chain, and the small errors add up. So do not chain every scan onto
-the one before. Keep one scan as the model,
-the \emph{keyframe}, and match every new scan onto it, 20 times a second. Only when the robot is
-\thema{key\_dist} away from the keyframe or turned by \thema{key\_angle}, the newest scan becomes the new
-keyframe. A pose 20 times a second, but a new link in the chain only every half metre:
-\begin{equation*}
-  \matsym T_\text{robot} = \matsym T_\text{keyframe} \, \matsym T , \qquad
-  \matsym T \text{ maps the newest scan onto the keyframe.}
-\end{equation*}
-In task 1 ICP starts at the last match onto the same keyframe: the robot moved only 2.5\,cm since. The node
-does the bookkeeping. Step 1 runs with a kd-tree (given, \thema{scipy.spatial.cKDTree}): brute force takes
-longer than the 50\,ms between two scans.
-
-\begin{todo}{Z.1}
-\where{\datei{scan\_odometry.py}, \thema{new\_keyframe(T, key\_dist, key\_angle)}}
-\given{\thema{T}, the pose of the robot now in the frame of the robot at the keyframe; \thema{key\_dist} in m,
-       \thema{key\_angle} in radians; \thema{pose\_of(T)} gives \((x, y, \phi)\)}
-\result{\thema{True} when the robot is farther than \thema{key\_dist} from the keyframe or turned by more than
-       \thema{key\_angle}, in either direction}
-\test{\thema{pytest -k extra\_1}}
-\end{todo}
-
-The default is 0.5\,m and 20\,\textdegree. Run one lap each with the values of \cref{tab:keyframe}
-(\thema{-p key\_dist:=1.0 -p key\_angle:=30.0}).
-
-\begin{table}[ht]\centering
-\renewcommand{\arraystretch}{1.4}
-\caption{One lap, every scan onto the keyframe, ICP alone. Fill in. Keyframes: terminal 2.}
-\label{tab:keyframe}
-\begin{tabular}{@{}p{2.6cm}p{2.0cm}p{2.0cm}p{2.0cm}p{2.0cm}p{2.0cm}@{}}
-\toprule
-\thema{key\_dist}, \thema{key\_angle} & driven in m & turned in \textdegree & error in m & error in \textdegree & keyframes \\
-\midrule
-0.5, 20 & & & & & \\
-1.0, 30 & & & & & \\
-3.0, 90 & & & & & \\
-5.0, 180 & & & & & \\
-\bottomrule
-\end{tabular}
-\end{table}
-
-\begin{itemize}
-  \item Compare with \cref{tab:dmax}. Why is the path no longer too short?
-  \item In \cref{sec:task2} half a metre between two scans was too much for ICP alone. Now 1\,m works. What is
-        different? (Hint: \cref{fig:match}.)
-  \item Why does 3\,m still work, and 5\,m and 180\,\textdegree{} not? What must the keyframe and the newest
-        scan have in common?
-\end{itemize}
-
-\expected[\thema{keyframe:=true}; ]{keyframe}
-\solution{extra}
 
 \end{document}

@@ -3,7 +3,6 @@
     scan_to_points(msg)              the points of one scan, in the frame of the laser     STUDENT 1.1
     next_pose(pose, T)               the pose after one match                              STUDENT 1.6
     odom_guess(odom_prev, odom_now)  T as the odometry sees it, the start of ICP           STUDENT 2.1
-    new_keyframe(T, key_dist, key_angle)   is the robot far enough from the keyframe?     STUDENT Z.1
 
 Poses are 3 x 3 transforms, as T in icp.py: `pose` maps a point from the frame of the robot into the world
 (`map`). The messages are ROS messages: `ros2 interface show <type>` lists their fields.
@@ -15,7 +14,7 @@ import math
 
 import numpy as np
 
-from icp import pose_of, se2
+from icp import se2
 
 
 def scan_to_points(msg):
@@ -52,6 +51,8 @@ def next_pose(pose, T):
     # from the previous frame into the world, after T from the new frame into the previous one
     # TODO STUDENT 1.6
     raise NotImplementedError("STUDENT 1.6")
+
+
 def odom_guess(odom_prev, odom_now):
     """The motion between two odometry messages, the start of ICP in task 2 (STUDENT 2.1).
 
@@ -67,21 +68,8 @@ def odom_guess(odom_prev, odom_now):
     # seen from the pose before: the inverse of the one before, times the one now
     # TODO STUDENT 2.1
     raise NotImplementedError("STUDENT 2.1")
-def new_keyframe(T, key_dist, key_angle):
-    """Extra task Z.1: does the newest scan become the keyframe, the model of the next matches?
 
-    Args:
-        T: 3 x 3 transform, maps the newest scan onto the keyframe: the pose of the robot now in the frame
-            of the robot at the keyframe.
-        key_dist: m; farther than this from the keyframe: a new one.
-        key_angle: rad; turned by more than this, either way: a new one.
 
-    Returns:
-        True for a new keyframe.
-    """
-    # how far the robot is from the keyframe and how much it turned (pose_of is given), then the two tests
-    # TODO STUDENT Z.1
-    raise NotImplementedError("STUDENT Z.1")
 def yaw(q):
     """The heading of a quaternion (geometry_msgs/msg/Quaternion) that turns only about z."""
     return math.atan2(2.0 * (q.w * q.z + q.x * q.y), 1.0 - 2.0 * (q.y * q.y + q.z * q.z))

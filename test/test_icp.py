@@ -2,7 +2,6 @@
 
     python3 -m pytest test/test_icp.py -q -k task1
     python3 -m pytest test/test_icp.py -q -k task2
-    python3 -m pytest test/test_icp.py -q -k extra
 """
 import math
 import os
@@ -150,32 +149,18 @@ def test_task2_the_guess_brings_a_large_step_home():
     assert error(T_alone) > 0.1 and error(T_odom) < 0.02
 
 
-# ------------------------------------------------------------------ given: the kd-tree; the extra task
+# ------------------------------------------------------------------ the two scans (student/two_scans.py)
 
-def test_given_kdtree_gives_the_same_pairs():
-    pytest.importorskip("scipy")
-    from scipy.spatial import cKDTree
-    rng = np.random.default_rng(1)
-    M, D = rng.uniform(0, 5, (300, 2)), rng.uniform(0, 5, (200, 2))
-    index, distance = icp.closest_points_kdtree(D, cKDTree(M))
-    brute_index, brute_distance = icp.closest_points(D, M)
-    assert list(index) == list(brute_index) and distance == pytest.approx(brute_distance)
+def test_task1_5_two_scans_every_pair_converges_off_the_truth():
+    two_scans = pytest.importorskip("two_scans")
+    M, D, trace, truth = two_scans.match(0.0)
+    off = math.hypot(*icp.pose_of(np.linalg.inv(truth) @ trace[-1][0])[:2])
+    assert 1 < len(trace) < 50 and 0.1 < off < 0.4, "with every pair ICP stops some 0.2 m short"
 
 
-def test_given_icp_with_the_kdtree():
-    pytest.importorskip("scipy")
-    M = room()
-    T_true = icp.se2(0.15, -0.08, math.radians(4.0))
-    T, _ = icp.icp(M, moved(T_true, M), max_iter=100, eps=1e-12, kdtree=True)
-    assert math.hypot(*icp.pose_of(np.linalg.inv(T_true) @ T)[:2]) < 0.02
-
-
-@pytest.mark.parametrize("pose, expected", [
-    ((0.3, 0.0, 0.0), False),                      # 0.3 m on, not turned
-    ((0.4, 0.4, 0.0), True),                       # 0.57 m away
-    ((0.0, 0.0, math.radians(25)), True),          # turned on the spot
-    ((0.0, 0.0, math.radians(-25)), True),         # the other way round
-    ((-0.2, 0.1, math.radians(-10)), False),
-])
-def test_extra_1_new_keyframe(pose, expected):
-    assert scan_odometry.new_keyframe(icp.se2(*pose), 0.5, math.radians(20)) is expected
+def test_task1_7_two_scans_with_d_max_find_the_true_motion():
+    two_scans = pytest.importorskip("two_scans")
+    M, D, trace, truth = two_scans.match(0.3)
+    x, y, phi = icp.pose_of(np.linalg.inv(truth) @ trace[-1][0])
+    assert math.hypot(x, y) < 0.02 and abs(math.degrees(phi)) < 0.5
+    assert int(np.count_nonzero(trace[-1][2])) < len(D), "the points of the far wall do not count"

@@ -140,3 +140,11 @@ def test_the_template_leaves_the_solutions_out():
     with open(os.path.join(docs, "icp.tex"), encoding="utf-8") as handle:
         tex = handle.read()
     assert "supervisor only" not in tex, "solution text belongs in docs/solutions/, not in icp.tex"
+
+
+def test_the_two_scans_are_there_with_the_true_motion():
+    two_scans = load("student/two_scans.py")
+    M, _ = two_scans.load("scan1.txt")
+    D, truth = two_scans.load("scan2.txt")
+    assert M.shape[1] == D.shape[1] == 2 and min(len(M), len(D)) > 200
+    assert truth is not None and math.hypot(truth[0, 2], truth[1, 2]) == pytest.approx(0.74, abs=0.02)
