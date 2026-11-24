@@ -1,5 +1,6 @@
 % Lab 4 of Intelligent Robotics (ASY2): ICP after Besl and McKay on laser scans, alone and with odometry.
-% Build: make  (latexmk -pdf). Figures are TikZ files in figures/, made by tools/make_figures.py.
+% Build: make  (latexmk -pdf). Figures are TikZ files in figures/, made by tools/make_figures.py; the map of task 3
+% (figures/slam_map.png) and its monitor lines (figures/term_slam.txt) come from a run of launch/slam.launch.py.
 \documentclass[11pt,a4paper,parskip=half]{scrartcl}
 \usepackage[english]{babel}
 \usepackage[T1]{fontenc}
@@ -72,6 +73,9 @@
 \newtcolorbox{script}[1]{base, colback=black!3, borderline west={2.5pt}{0pt}{ohmgrey},
         title={\faBook~Lecture script, #1}, coltitle=ohmgrey, colbacktitle=black!3,
         fonttitle=\small\bfseries, toptitle=2pt, bottomtitle=0pt}
+\newtcolorbox{questions}{base, colback=black!3, borderline west={2.5pt}{0pt}{ohmred},
+        title={\faQuestionCircle[regular]~Questions on the theory, before you drive}, coltitle=ohmred,
+        colbacktitle=black!3, fonttitle=\small\bfseries, toptitle=2pt, bottomtitle=0pt, unbreakable}
 \newtcolorbox{note}{base, colback=ohmamber!8, borderline west={2.5pt}{0pt}{ohmamber}}
 \newtcolorbox{checkpoint}{base, colback=ohmgreen!7, borderline west={2.5pt}{0pt}{ohmgreen},
         title={\faCheckCircle[regular]~Checkpoint}, coltitle=ohmgreen, colbacktitle=ohmgreen!7,
@@ -84,6 +88,14 @@
   \begin{tabularx}{\linewidth}{@{}>{\color{ohmgrey}}l >{\raggedright\arraybackslash}X@{}}
     terminal 1 & \texttt{ros2 launch ohm\_icp icp.launch.py#1} \\
     terminal 2 & \texttt{ros2 run ohm\_icp icp\_node.py -\kern0pt-ros-args #2}
+  \end{tabularx}
+\end{tcolorbox}}
+% \runningterms{<rows>}: free rows "terminal n & command \\", for task 3
+\newcommand{\runningterms}[1]{\begin{tcolorbox}[base, colback=black!3, borderline west={2.5pt}{0pt}{ohmgrey},
+        title={\faTerminal~Running}, coltitle=ohmgrey, colbacktitle=black!3, fonttitle=\small\bfseries,
+        toptitle=2pt, bottomtitle=0pt, fontupper=\small]
+  \begin{tabularx}{\linewidth}{@{}>{\color{ohmgrey}}l >{\raggedright\arraybackslash}X@{}}
+    #1
   \end{tabularx}
 \end{tcolorbox}}
 % \expected[<note>]{<name>}: the paths (figures/run_<name>.tikz) and the monitor (figures/term_<name>.txt)
@@ -111,13 +123,13 @@
                   top=12pt, bottom=12pt, fontupper=\color{white}]
   {\small Intelligent Robotics (ASY2) · Lab 4}\\[6pt]
   {\LARGE\bfseries ICP}\\[4pt]
-  {\large How far did the robot go? Scan matching, alone and with odometry}
+  {\large How far did the robot go? Scan matching, alone and with odometry, and a map}
 \end{tcolorbox}
 
 \noindent
 \begin{tabular}{@{}>{\color{ohmgrey}}l l@{\hspace{2.4em}}>{\color{ohmgrey}}l l@{}}
   \faClock[regular]~Duration & 180 minutes & \faUsers~Work in & pairs \\
-  \faBook~Script & Cycle 4, section 4.1 & \faFolderOpen[regular]~Files & \datei{ohm\_icp/student/}
+  \faBook~Script & Cycle 4, sections 4.1, 4.2, 4.5 & \faFolderOpen[regular]~Files & \datei{ohm\_icp/student/}
 \end{tabular}
 
 \section{Overview}
@@ -134,6 +146,8 @@ motions and you have the pose of the robot: odometry from the laser.
 \begin{itemize}
   \item \textbf{Task 1}: ICP alone, after Besl and McKay. Each match starts at ``the robot did not move''.
   \item \textbf{Task 2}: ICP with the odometry: each match starts where the odometry says the robot went.
+  \item \textbf{Task 3}: a map. You drive the robot through the hall yourself, \thema{slam\_toolbox}, the SLAM
+        package of ROS, builds an occupancy grid and corrects the odometry.
 \end{itemize}
 
 \begin{figure}[ht]
@@ -156,10 +170,9 @@ min & task & done when \\
 15--55 & \cref{sec:task1} ICP on two point sets & \thema{pytest -k task1} passes up to 1.5 \\
 55--75 & \cref{sec:task1b} ICP in the loop & \cref{tab:alone} is filled in \\
 75--90 & \cref{sec:task1c} Pairs that do not belong & \cref{tab:dmax} is filled in \\
-90--110 & \cref{sec:task1d} How far apart? & \cref{tab:every} is filled in \\
-110--120 & break & \\
-120--165 & \cref{sec:task2} ICP with odometry & \cref{tab:odom} is filled in \\
-165--180 & \cref{sec:extra} Extra task: the kd-tree & \\
+90--125 & \cref{sec:task2} ICP with odometry & \cref{tab:odom} is filled in \\
+125--135 & break & \\
+135--180 & \cref{sec:task3} A map with \thema{slam\_toolbox} & the map is saved, \cref{tab:slam} is filled in \\
 & \cref{sec:extra2} Extra task: every scan & if time is left \\
 \bottomrule
 \end{tabular}
@@ -202,7 +215,11 @@ colcon build --symlink-install --packages-select mecanum_lab_interfaces mecanum_
 \begin{lstlisting}
 source install/setup.bash
 \end{lstlisting}
-You do not need to build again after a change to your code. Just start the node again.
+You do not need to build again after a change to your code. Just start the node again. Task 3 needs four
+packages of ROS. If \thema{ros2 pkg list | grep slam\_toolbox} prints nothing, install them:
+\begin{lstlisting}
+sudo apt install ros-jazzy-slam-toolbox ros-jazzy-teleop-twist-keyboard ros-jazzy-nav2-map-server ros-jazzy-tf2-tools
+\end{lstlisting}
 
 \paragraph{Simulator.} One launch file starts the simulator in the hall \thema{production}, the driver, the
 monitor and RViz. The robot starts to drive at once.
@@ -252,6 +269,7 @@ python3 -m pytest test/test_icp.py -q -k task1
   terminal 3 & tests, hints, plots, \thema{ros2 topic} & \\
 \end{tabular}
 \end{center}
+Task 3 needs a fourth one: there terminal 2 runs \thema{slam\_toolbox}, terminal 3 the keyboard you drive with.
 Every task starts with a box \emph{Running}: what terminals 1 and 2 run. It ends with \emph{What you should
 see}: the first lap and the monitor when the task is done. RViz uses the same colours: white the true path,
 blue the odometry, red your ICP. All three start where your node started.
@@ -530,60 +548,9 @@ heading by more than a factor two. In position it is not better: its path is sti
 \solution{task1c}
 
 \newpage
-\section{Task 1: how far apart?\minutes{20}}
-\label{sec:task1d}
-\running{}{-p task:=1 -p every:=2 \textsf{, then 5 and 20}}
-
-\thema{every} says which scans are matched: 10 is every tenth scan, twice a second. Try 2, 5 and 20, one lap
-each (\cref{tab:every}, the row 10 is from \cref{tab:dmax}).
-
-\begin{table}[ht]\centering
-\renewcommand{\arraystretch}{1.4}
-\caption{One lap, ICP alone, \thema{d\_max} = 0.3\,m. Fill in. ms: per match, terminal 2.}
-\label{tab:every}
-\begin{tabular}{@{}p{1.9cm}p{2.1cm}p{2.1cm}p{2.1cm}p{2.1cm}p{2.1cm}@{}}
-\toprule
-\thema{every} & driven in m & turned in \textdegree & error in m & error in \textdegree & ms \\
-\midrule
-2 & & & & & \\
-5 & & & & & \\
-10 & & & & & \\
-20 & & & & & \\
-\bottomrule
-\end{tabular}
-\end{table}
-
-\begin{itemize}
-  \item \thema{every} = 2: the path is far too short. Each match finds a little too little motion: the beams
-        of both scans hit the wall at almost the same places, and ICP stops where every point sits on its old
-        neighbour, a local minimum. What does that small error per match do when there are five times as many
-        matches?
-  \item \thema{every} = 20: half a metre and up to 36\,\textdegree{} in a corner between two scans. Look at the
-        first match after a corner in RViz (\cref{fig:match}, left). Why does ICP fall into the wrong minimum
-        here? What does \thema{d\_max} do to the right pairs, which are now more than 0.3\,m apart?
-\end{itemize}
-
-\begin{figure}[ht]
-  \centering
-  \resizebox{0.92\linewidth}{!}{\input{figures/match.tikz}}
-  \caption{One match 20 scans apart in a corner, in the frame of the robot at the old scan (white dot). Grey
-    the model, amber the new scan where ICP starts, red where ICP put it. Left, task 1, from the identity:
-    0.5\,m off. Right, task 2, from the odometry: 1\,cm off.}
-  \label{fig:match}
-\end{figure}
-
-\expected[\thema{every:=20}; ]{every20}
-
-\begin{checkpoint}
-Explain with \cref{tab:every}: too close and the small errors of many matches add up; too far and ICP starts
-outside the valley of the right minimum. The script calls this convergence to a \emph{local} minimum.
-\end{checkpoint}
-\solution{task1d}
-
-\newpage
-\section{Task 2: ICP with odometry\minutes{45}}
+\section{Task 2: ICP with odometry\minutes{35}}
 \label{sec:task2}
-\running{}{-p task:=2 -p every:=2 \textsf{, then 5, 10 and 20}}
+\running{}{-p task:=1 -p every:=20 \textsf{, then} -p task:=2 \textsf{ with the rows of \cref{tab:odom}}}
 
 ICP alone starts every match at the identity, as if the robot had not moved. The odometry knows better: it
 measured how far the robot went and how much it turned. Start ICP there. The odometry gives two poses in its
@@ -604,33 +571,45 @@ ICP stays as it is.
 \test{\thema{pytest -k task2}}
 \end{todo}
 
-Start the node with \thema{task:=2} and try the values of \cref{tab:odom}, one lap each.
+First see what ICP alone does with larger steps: start task 1 with \thema{every:=20}, one lap. That is half a
+metre and up to 36\,\textdegree{} in a corner between two matches. Then start the node with \thema{task:=2} and
+try the other rows of \cref{tab:odom}, one lap each.
 
 \begin{table}[ht]\centering
 \renewcommand{\arraystretch}{1.4}
-\caption{One lap, ICP with the odometry as the start. Fill in. ms: per match, terminal 2.}
+\caption{One lap each. Fill in. Iterations: per match, terminal 2.}
 \label{tab:odom}
-\begin{tabular}{@{}p{2.6cm}p{2.0cm}p{2.0cm}p{2.0cm}p{2.0cm}p{2.0cm}@{}}
+\begin{tabular}{@{}p{3.2cm}p{1.9cm}p{1.9cm}p{1.9cm}p{1.9cm}p{1.7cm}@{}}
 \toprule
-\thema{every}, \thema{d\_max} & driven in m & turned in \textdegree & error in m & error in \textdegree & ms \\
+\thema{task}, \thema{every}, \thema{d\_max} & driven in m & turned in \textdegree & error in m & error in \textdegree & iterations \\
 \midrule
-2, 0.3 & & & & & \\
-5, 0.3 & & & & & \\
-10, 0.3 & & & & & \\
-20, 0.3 & & & & & \\
-10, 0 & & & & & \\
+1, 20, 0.3 & & & & & \\
+2, 10, 0.3 & & & & & \\
+2, 20, 0.3 & & & & & \\
+2, 10, 0 & & & & & \\
 \bottomrule
 \end{tabular}
 \end{table}
 
+\begin{figure}[ht]
+  \centering
+  \resizebox{0.92\linewidth}{!}{\input{figures/match.tikz}}
+  \caption{One match 20 scans apart in a corner, in the frame of the robot at the old scan (white dot). Grey
+    the model, amber the new scan where ICP starts, red where ICP put it. Left, task 1, from the identity:
+    0.5\,m off. Right, task 2, from the odometry: 1\,cm off.}
+  \label{fig:match}
+\end{figure}
+
 \begin{itemize}
-  \item \thema{every} = 20 failed in task 1. Why does it work now (\cref{fig:match}, right)? Why does ICP need
-        fewer iterations?
+  \item Task 1 with \thema{every} = 20: look at the first match after a corner in RViz (\cref{fig:match}, left).
+        Why does ICP fall into the wrong minimum? What does \thema{d\_max} do to the right pairs, which are now
+        more than 0.3\,m apart?
+  \item Task 2 with \thema{every} = 20 works (\cref{fig:match}, right). Why? Why does ICP need fewer
+        iterations?
   \item The odometry drives 3\,\% too far. ICP starts from it. Does the ICP path come out 3\,\% too long?
-  \item \thema{every} = 2 is still too short, even from the odometry. Why does a good start not help here?
   \item Without \thema{d\_max} (last row) ICP is about as bad in heading as the odometry it started from,
         or worse. Why?
-  \item Which sensor knows the distance well, which the heading? Which \thema{every} do you keep?
+  \item Which sensor knows the distance well, which the heading?
 \end{itemize}
 
 \expected[\thema{every:=10}; ]{odom}
@@ -642,39 +621,172 @@ odometry, in position and in heading. Show the plots of \thema{plot\_run.py} for
 \solution{task2}
 
 \newpage
-\section{Extra task: the kd-tree\minutes{15}}
-\label{sec:extra}
-\running{}{-p task:=1 -p kdtree:=true}
+\section{Task 3: a map with \texorpdfstring{\thema{slam\_toolbox}}{slam\_toolbox}\minutes{45}}
+\label{sec:task3}
+Your ICP chains scan to scan. Each link adds a small error, and nothing ever takes it back. A SLAM system keeps
+the old scans, matches the new ones against them, notices when the robot is back in a known place, and builds a
+map. In this task you drive the robot through the hall yourself, and \thema{slam\_toolbox}, the standard SLAM
+package of ROS 2, maps it.
 
-Step 1 is the expensive one. Brute force compares every point of \(D\) with every point of \(M\):
-\(\mathcal O(N_d N_m)\) per iteration, here about \(300 \times 300\). A kd-tree of \(M\) is built once per match,
-\(\mathcal O(N_m \log N_m)\); then each query costs \(\mathcal O(\log N_m)\) (script, section 4.1.3).
-\thema{scipy.spatial.cKDTree} is such a tree. With \thema{-p kdtree:=true} the node builds it and calls your
-function instead of \thema{closest\_points}.
+\subsection{Theory: the occupancy grid\minutes{10}}
+\label{sec:grid}
+\begin{script}{section 4.2, occupancy grid mapping}
+The map is a grid of cells \(m_i\), each free or occupied. With known poses \(\vec x_{1:t}\) each cell keeps
+its own probability \(p(m_i \mid \vec z_{1:t}, \vec x_{1:t})\), stored as log-odds:
+\begin{equation}
+  l_i = \log \frac{p(m_i)}{1 - p(m_i)} , \qquad p(m_i) = 1 - \frac{1}{1 + e^{\,l_i}} .
+  \tag{4.19}
+\end{equation}
+Each scan adds to it:
+\begin{equation}
+  l_{t,i} = l_{t-1,i} + \ell(m_i \mid \vec z_t, \vec x_t) - l_0 , \qquad l_0 = 0 \ (p = 0.5,\ \text{unknown}).
+  \tag{4.20}
+\end{equation}
+\(\ell\) is the inverse sensor model. A beam that measures the distance \(d\) adds \(l_\text{free} < 0\) to every
+cell it crosses before \(d\), \(l_\text{occ} > 0\) to the cell at \(d\) (the hit), and nothing to the cells behind
+the hit.
+\end{script}
 
-\begin{todo}{Z.1}
-\where{\datei{icp.py}, \thema{closest\_points\_kdtree(D, tree)}}
-\given{\thema{D}, \(N_d \times 2\); \thema{tree}, a \thema{cKDTree} of \(M\), built by \thema{icp}}
-\result{the same \thema{index} and \thema{distance} as \thema{closest\_points}, with one call of
-       \thema{tree.query(D)}. Mind the order of the two arrays it returns}
-\test{\thema{pytest -k extra\_1}}
-\end{todo}
+\begin{script}{section 4.5, graph-based SLAM}
+The nodes of a graph are poses of the robot, the edges are constraints between two of them: from the odometry
+and from scan matching. An edge to a place seen long before is a \emph{loop closure}. SLAM finds the poses that
+fit all edges best,
+\(\vec x^* = \operatorname{argmin}_{\vec x} \sum_{(i,j)} \vec e_{ij}\T \boldsymbol\Omega_{ij} \vec e_{ij}\) (4.23).
+\end{script}
+
+\thema{slam\_toolbox} is graph-based SLAM. Every 0.2\,m or 9\,\textdegree{} of travel a scan becomes a node.
+Scan matching, like your ICP from the odometry in task 2, gives the edges. Back at a known place it adds a loop
+closure. With the optimised poses it builds the occupancy grid of 5\,cm cells, (4.20), and publishes it on
+\thema{/map} (\thema{nav\_msgs/msg/OccupancyGrid}). Its pose of the robot is a transform: it publishes
+\thema{map} \(\to\) \thema{muster/odom}, the correction of the odometry (\cref{fig:frames}).
+
+\begin{figure}[ht]
+  \centering
+  \resizebox{\linewidth}{!}{\begin{tikzpicture}[>=Stealth, every node/.style={font=\small},
+      frame/.style={draw=ohmgrey, rounded corners=2pt, inner sep=4pt, font=\small\ttfamily},
+      lab/.style={font=\footnotesize, inner sep=2pt}]
+    \node[frame, draw=ohmred, text=ohmred] (map) at (0, 0) {map};
+    \node[frame] (odom) at (5.0, 0) {muster/odom};
+    \node[frame] (base) at (10.6, 0) {muster/base\_link};
+    \node[frame] (laser) at (16.0, 0) {muster/laser};
+    \draw[->, thick, ohmred] (map) -- node[lab, above, text=ohmred] {slam\_toolbox}
+      node[lab, below, text=ohmgrey] {the correction} (odom);
+    \draw[->, thick, ohmgrey] (odom) -- node[lab, above] {simulator} node[lab, below] {the odometry} (base);
+    \draw[->, thick, ohmgrey] (base) -- node[lab, above] {simulator} node[lab, below] {static} (laser);
+  \end{tikzpicture}}
+  \caption{The frames of task 3. \thema{map} \(\to\) \thema{muster/base\_link} is the pose of
+    \thema{slam\_toolbox}: its correction times the odometry.}
+  \label{fig:frames}
+\end{figure}
+
+\begin{questions}
+\begin{enumerate}
+  \item A cell is crossed by three beams and hit by two, with \(l_\text{free} = -0.4\) and
+        \(l_\text{occ} = 0.85\). Its log-odds and its probability of being occupied?
+  \item Why do the cells behind a hit stay as they are? What will the map show inside a rack?
+  \item \thema{ros2 interface show nav\_msgs/msg/OccupancyGrid}: which number in \thema{data} is an unknown cell,
+        a free one, an occupied one? Which entry of \thema{data} is the cell in column \(i\), row \(j\)?
+\end{enumerate}
+\end{questions}
+\solution{theory_task3}
+
+\subsection{Mapping\minutes{35}}
+\label{sec:mapping}
+\runningterms{terminal 1 & \texttt{ros2 launch ohm\_icp slam.launch.py} \\
+  terminal 2 & \texttt{ros2 launch slam\_toolbox online\_async\_launch.py slam\_params\_file:=config/slam\_toolbox.yaml
+    use\_sim\_time:=true} \\
+  terminal 3 & \texttt{ros2 run teleop\_twist\_keyboard teleop\_twist\_keyboard -\kern0pt-ros-args -r
+    cmd\_vel:=/muster/cmd\_vel} \\
+  terminal 4 & the commands below}
+
+The simulator starts as before, but the driver does not: the robot waits for you. The simulator leaves the frame
+\thema{map} to \thema{slam\_toolbox}. Its own coordinates of the hall are now called \thema{hall}.
+\begin{enumerate}
+  \item Terminal 1 only. RViz complains that the fixed frame \thema{map} does not exist. In terminal 4:
+\begin{lstlisting}
+ros2 run tf2_tools view_frames
+\end{lstlisting}
+        It listens 5\,s and writes the tree of frames to \datei{frames\_<date>.pdf}. Which frames are there? Then
+        \thema{ros2 topic info /tf -{}-verbose}: which node publishes them?
+  \item Open \datei{config/slam\_toolbox.yaml}. Which frames and which topic does it name? Start terminal 2 in the
+        folder \datei{ohm\_icp}, where this file is.
+        The map appears in RViz. Run \thema{view\_frames} and \thema{ros2 topic info /tf -{}-verbose} again:
+        what is new, and who publishes it?
+  \item Start terminal 3. It reads the keys while it has the focus: \thema{i} forward, \thema{,} back,
+        \thema{j} and \thema{l} turn, \thema{J} and \thema{L} (with shift) sideways, \thema{k} stop. It starts at
+        0.5\,m/s and 1\,rad/s; \thema{z} makes both slower. Drive once around the lower middle rack
+        (\cref{fig:hall}), then through the whole hall and back to the start. Watch grey cells turn white and
+        black. Do not drive into a rack: the robot stops, but its wheels turn on, and the odometry counts on.
+  \item Terminal 1 prints every 10\,s the error of the odometry and of \thema{slam\_toolbox} against the truth,
+        from the start of \thema{slam\_toolbox} on, and \thema{map} \(\to\) \thema{muster/odom}. After 40\,m or
+        more, fill in the upper half of \cref{tab:slam}.
+  \item The map itself:
+\begin{lstlisting}
+ros2 topic echo --once /map --field info
+\end{lstlisting}
+\begin{lstlisting}
+ros2 topic hz /map
+\end{lstlisting}
+  \item Save the map, in terminal 4:
+\begin{lstlisting}
+ros2 run nav2_map_server map_saver_cli -f hall_map --ros-args -p use_sim_time:=true
+\end{lstlisting}
+        It writes \datei{hall\_map.pgm}, an image, and \datei{hall\_map.yaml}, its resolution, origin and
+        thresholds. Open both (\thema{eog hall\_map.pgm}, any editor).
+\end{enumerate}
+
+\begin{table}[ht]\centering
+\renewcommand{\arraystretch}{1.4}
+\caption{Your drive with \thema{slam\_toolbox}. Fill in.}
+\label{tab:slam}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{7.0cm}p{6.4cm}@{}}
+\toprule
+driven in m & \\
+error of the odometry, m and \textdegree & \\
+error of \thema{slam\_toolbox}, m and \textdegree & \\
+\thema{map} \(\to\) \thema{muster/odom}: \(x\), \(y\) in m, angle in \textdegree & \\
+\midrule
+\thema{/map}: resolution, width \(\times\) height in cells & \\
+the same in m; \thema{origin} & \\
+maps per second on \thema{/map} & \\
+\bottomrule
+\end{tabular}
+\end{table}
 
 \begin{itemize}
-  \item Compare the ms per match in terminal 2 with \cref{tab:every} (\thema{every} = 10). How many times
-        faster? Is the pose the same?
-  \item Brute force needs \(N_d N_m\) distances per iteration. How many is that for two scans of 300 points?
-        And for two 3D scans of 100\,000 points each?
+  \item The odometry is off by 1 or 2\,m, but the translation of \thema{map} \(\to\) \thema{muster/odom} is several
+        metres. Why? (Hint: around which point does the angle of this transform turn the odometry?)
+  \item The error of the odometry grows with every metre. Why does the one of \thema{slam\_toolbox} not?
+  \item Compare \datei{hall\_map.pgm} with \cref{fig:hall}. Which parts are grey, and why?
+  \item \datei{hall\_map.yaml} has two thresholds, \thema{occupied\_thresh} and \thema{free\_thresh}: a cell above
+        the first is black, below the second white. Which log-odds (4.19) are these?
+  \item What does \thema{slam\_toolbox} do that your ICP of task 2 does not?
 \end{itemize}
-\solution{extra1}
+
+\begin{seebox}
+  \centering\includegraphics[width=0.62\linewidth]{figures/slam_map.png}\par\smallskip
+  \raggedright{\footnotesize\color{ohmgrey}\datei{hall\_map.pgm} after three laps of the loop (driven by the
+    driver for this picture: \thema{slam.launch.py drive:=true}). White free, black occupied, grey unknown.
+    Terminal 1, the monitor (the numbers depend on how you drive):}
+  \lstinputlisting[basicstyle=\ttfamily\scriptsize, aboveskip=2pt, belowskip=0pt, xleftmargin=4pt,
+                   framexleftmargin=3pt, breakindent=1.5em]{figures/term_slam.txt}
+\end{seebox}
+
+\begin{checkpoint}
+\datei{hall\_map.pgm} is saved and \cref{tab:slam} is filled in. Who publishes \thema{map} \(\to\)
+\thema{muster/odom}, and what does it say? Why does the error of \thema{slam\_toolbox} stay at a few centimetres?
+\end{checkpoint}
+\solution{task3}
 
 \newpage
 \section{Extra task: every scan\hfill{\normalsize\mdseries\color{ohmgrey}if time is left}}
 \label{sec:extra2}
-\running{}{-p task:=1 -p kdtree:=true -p keyframe:=true}
+\running{}{-p task:=1 -p keyframe:=true}
 
-In \cref{sec:task1d} the small steps failed: \thema{every} = 2 chains five times as many matches as 10, and the
-small error of each match adds up. So do not chain every scan onto the one before. Keep one scan as the model,
+ICP alone came out some 6\,\% short in \cref{tab:dmax}: each match finds a little too little motion. The beams of
+both scans hit a wall at almost the same places, and ICP stops where every point sits on its old neighbour, a
+local minimum. Every match is a link of the chain, and the small errors add up. So do not chain every scan onto
+the one before. Keep one scan as the model,
 the \emph{keyframe}, and match every new scan onto it, 20 times a second. Only when the robot is
 \thema{key\_dist} away from the keyframe or turned by \thema{key\_angle}, the newest scan becomes the new
 keyframe. A pose 20 times a second, but a new link in the chain only every half metre:
@@ -683,16 +795,16 @@ keyframe. A pose 20 times a second, but a new link in the chain only every half 
   \matsym T \text{ maps the newest scan onto the keyframe.}
 \end{equation*}
 In task 1 ICP starts at the last match onto the same keyframe: the robot moved only 2.5\,cm since. The node
-does the bookkeeping. It needs the kd-tree of \cref{sec:extra}: brute force takes longer than the 50\,ms
-between two scans.
+does the bookkeeping. Step 1 runs with a kd-tree (given, \thema{scipy.spatial.cKDTree}): brute force takes
+longer than the 50\,ms between two scans.
 
-\begin{todo}{Z.2}
+\begin{todo}{Z.1}
 \where{\datei{scan\_odometry.py}, \thema{new\_keyframe(T, key\_dist, key\_angle)}}
 \given{\thema{T}, the pose of the robot now in the frame of the robot at the keyframe; \thema{key\_dist} in m,
        \thema{key\_angle} in radians; \thema{pose\_of(T)} gives \((x, y, \phi)\)}
 \result{\thema{True} when the robot is farther than \thema{key\_dist} from the keyframe or turned by more than
        \thema{key\_angle}, in either direction}
-\test{\thema{pytest -k extra\_2}}
+\test{\thema{pytest -k extra\_1}}
 \end{todo}
 
 The default is 0.5\,m and 20\,\textdegree. Run one lap each with the values of \cref{tab:keyframe}
@@ -715,22 +827,14 @@ The default is 0.5\,m and 20\,\textdegree. Run one lap each with the values of \
 \end{table}
 
 \begin{itemize}
-  \item Compare with \cref{tab:every}. Why is the path no longer too short?
-  \item In \cref{sec:task1d} half a metre between two scans was too much for ICP alone. Now 1\,m works. What is
+  \item Compare with \cref{tab:dmax}. Why is the path no longer too short?
+  \item In \cref{sec:task2} half a metre between two scans was too much for ICP alone. Now 1\,m works. What is
         different? (Hint: \cref{fig:match}.)
   \item Why does 3\,m still work, and 5\,m and 180\,\textdegree{} not? What must the keyframe and the newest
         scan have in common?
 \end{itemize}
 
 \expected[\thema{keyframe:=true}; ]{keyframe}
-\solution{extra2}
-
-\section{Outlook: a map}
-\label{sec:outlook}
-Your ICP chains scan to scan, or keyframe to keyframe. Each link adds a small error, and nothing ever takes it
-back: it is odometry, only a much better one. Match the scan against a \emph{map} instead, built from all scans so far, and the
-error stops growing while the robot stays in known places. When it comes back after a long loop and the scan
-does not fit the map, the robot has found its own drift: that is loop closure, and with it SLAM (script,
-sections 4.2 to 4.4).
+\solution{extra}
 
 \end{document}

@@ -100,8 +100,29 @@ def test_the_launch_file_has_its_arguments():
         assert f"'{name}'" in out
 
 
+def test_the_slam_launch_file_has_its_arguments():
+    if not shutil.which("ros2"):
+        pytest.skip("ROS 2 is not sourced")
+    env = dict(os.environ, PYTHONPATH=ROOT + os.pathsep + os.environ.get("PYTHONPATH", ""))
+    out = subprocess.run(["ros2", "launch", os.path.join(ROOT, "launch", "slam.launch.py"), "--show-args"],
+                         capture_output=True, text=True, timeout=60, env=env).stdout
+    for name in ("robot", "drive", "rviz", "headless", "seconds"):
+        assert f"'{name}'" in out
+
+
+def test_the_slam_config_names_the_frames_of_the_simulator():
+    with open(os.path.join(ROOT, "config", "slam_toolbox.yaml"), encoding="utf-8") as handle:
+        text = handle.read()
+    robot = "muster"
+    for line in ("map_frame: map", f"odom_frame: {robot}/odom", f"base_frame: {robot}/base_link",
+                 f"scan_topic: /{robot}/scan"):
+        assert line in text
+    assert "max_laser_range: 7.9" in text            # below the 8 m of the scanner: no echo is no wall
+
+
 def test_the_nodes_are_executable():
-    for rel in ("student/icp_node.py", "nodes/route_node.py", "nodes/monitor_node.py", "nodes/plot_run.py"):
+    for rel in ("student/icp_node.py", "nodes/route_node.py", "nodes/monitor_node.py", "nodes/plot_run.py",
+                "nodes/slam_monitor_node.py"):
         path = os.path.join(ROOT, rel)
         assert os.access(path, os.X_OK), rel
         with open(path, encoding="utf-8") as handle:

@@ -150,9 +150,9 @@ def test_task2_the_guess_brings_a_large_step_home():
     assert error(T_alone) > 0.1 and error(T_odom) < 0.02
 
 
-# ------------------------------------------------------------------ extra task
+# ------------------------------------------------------------------ given: the kd-tree; the extra task
 
-def test_extra_1_kdtree_gives_the_same_pairs():
+def test_given_kdtree_gives_the_same_pairs():
     pytest.importorskip("scipy")
     from scipy.spatial import cKDTree
     rng = np.random.default_rng(1)
@@ -162,7 +162,7 @@ def test_extra_1_kdtree_gives_the_same_pairs():
     assert list(index) == list(brute_index) and distance == pytest.approx(brute_distance)
 
 
-def test_extra_1_icp_with_the_kdtree():
+def test_given_icp_with_the_kdtree():
     pytest.importorskip("scipy")
     M = room()
     T_true = icp.se2(0.15, -0.08, math.radians(4.0))
@@ -177,5 +177,5 @@ def test_extra_1_icp_with_the_kdtree():
     ((0.0, 0.0, math.radians(-25)), True),         # the other way round
     ((-0.2, 0.1, math.radians(-10)), False),
 ])
-def test_extra_2_new_keyframe(pose, expected):
+def test_extra_1_new_keyframe(pose, expected):
     assert scan_odometry.new_keyframe(icp.se2(*pose), 0.5, math.radians(20)) is expected

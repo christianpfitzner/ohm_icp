@@ -1,0 +1,4 @@
+t   37.8 s | driven  13.9 m | error: odom 0.56 m  9.6 deg, slam_toolbox 0.01 m  1.1 deg | map -> odom (-0.51, 1.58) m -8.5 deg
+t   67.8 s | driven  28.1 m | error: odom 0.95 m 15.9 deg, slam_toolbox 0.03 m  0.8 deg | map -> odom (-0.80, 3.07) m -16.7 deg
+t   97.8 s | driven  42.1 m | error: odom 1.47 m 24.4 deg, slam_toolbox 0.01 m  0.7 deg | map -> odom (-0.99, 4.50) m -25.1 deg
+t  127.8 s | driven  56.1 m | error: odom 1.42 m 32.8 deg, slam_toolbox 0.02 m  0.7 deg | map -> odom (-0.91, 6.00) m -33.5 deg

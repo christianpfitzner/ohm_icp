@@ -11,7 +11,7 @@ The four steps of the script, section 4.1.3, and where they are:
     3  icp               apply the step to D, put it on top of T                      STUDENT 1.5
     4  icp               stop when the error no longer gets smaller                   given
        pairs_kept        the weights of eq. 4.3: a pair too far apart does not count  STUDENT 1.7
-       closest_points_kdtree   step 1 with a kd-tree                                  extra task Z.1
+       closest_points_kdtree   step 1 with a kd-tree, for the extra task              given
 
 Replace each `raise NotImplementedError("STUDENT ...")` by your code. The red box STUDENT ... in the handout
 says what is given there, what to write and which test checks it.
@@ -76,7 +76,7 @@ def icp(M, D, T_init=None, max_iter=50, eps=1e-7, d_max=0.0, kdtree=False):
         max_iter: At most this many iterations.
         eps: Step 4: stop when the error of eq. 4.4 (m^2) changed by less than this.
         d_max: Pairs farther apart than this do not count (STUDENT 1.7); 0 = every pair counts.
-        kdtree: Step 1 with a kd-tree instead of brute force (extra task Z.1).
+        kdtree: Step 1 with a kd-tree instead of brute force (given; the extra task needs it).
 
     Returns:
         A tuple (T, info): T, 3 x 3, maps D onto M; info, a dict with iterations, error, pairs and points.
@@ -123,7 +123,7 @@ def pairs_kept(distance, d_max):
     # TODO STUDENT 1.7
     raise NotImplementedError("STUDENT 1.7")
 def closest_points_kdtree(D, tree):
-    """Extra task Z.1: step 1 with a kd-tree of M instead of brute force.
+    """Step 1 with a kd-tree of M instead of brute force (given): the extra task matches 20 scans a second.
 
     Args:
         D: N_d x 2 numpy array, the data set.
@@ -132,9 +132,7 @@ def closest_points_kdtree(D, tree):
     Returns:
         The same tuple (index, distance) as closest_points.
     """
-    # one call of tree.query for all rows of D; mind the order of the two arrays it gives back
-    # TODO STUDENT Z.1
-    raise NotImplementedError("STUDENT Z.1")
+    distance, index = tree.query(D)                    # one query for all rows of D: (distance, index)
     return index, distance
 
 

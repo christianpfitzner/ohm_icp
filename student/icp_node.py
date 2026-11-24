@@ -9,8 +9,8 @@ The node is given; the ICP it runs is yours, in `icp.py` and `scan_odometry.py` 
     task 1   ICP alone:            every `every`-th scan is matched onto the scan before (the model),
                                    ICP starts at the identity; the pose is the chain of all matches
     task 2   ICP and odometry:     the same, ICP starts at the step the odometry measured
-    keyframe extra task Z.2:       every scan is matched onto the keyframe, a scan that stays the model until
-                                   the robot is key_dist or key_angle away from it (needs kdtree:=true)
+    keyframe extra task Z.1:       every scan is matched onto the keyframe, a scan that stays the model until
+                                   the robot is key_dist or key_angle away from it (with the kd-tree)
 
 The pose starts where the odometry is when the node starts (at the start of the simulator: the spawn).
 Results: /<robot>/icp/pose (the pose after every match), /<robot>/icp/markers (model, data and pairs of
@@ -49,9 +49,9 @@ PARAMETERS = {
     "d_max": 0.3,               # m: pairs farther apart do not count (STUDENT 1.7); 0 = all count
     "max_iter": 50,             # iterations of ICP at most
     "eps": 1e-7,                # m^2: stop when the error changed by less than this
-    "kdtree": False,            # extra task Z.1: step 1 with a kd-tree
-    "keyframe": False,          # extra task Z.2: every scan onto the keyframe instead of every n-th onto the last
-    "key_dist": 0.5,            # m: a new keyframe when the robot is this far from the old one (STUDENT Z.2)
+    "kdtree": False,            # step 1 with a kd-tree (given); keyframe:=true switches it on
+    "keyframe": False,          # extra task Z.1: every scan onto the keyframe instead of every n-th onto the last
+    "key_dist": 0.5,            # m: a new keyframe when the robot is this far from the old one (STUDENT Z.1)
     "key_angle": 20.0,          # deg: or turned this much
 }
 RESTART = 5.0                   # s: a longer step (or a step back) means the simulator was restarted
@@ -74,8 +74,7 @@ class IcpNode(Node):
         if self.p["keyframe"]:
             start = "the last match" if self.task == 1 else "the odometry"
             which = f"every scan onto the keyframe (new after {self.p['key_dist']} m or {self.p['key_angle']} deg)"
-            if not self.p["kdtree"]:
-                self.get_logger().warn("keyframe without kdtree:=true: brute force is too slow for 20 scans a second")
+            self.p["kdtree"] = True                          # brute force is too slow for 20 scans a second
         else:
             which = f"every {self.p['every']}. scan"
         self.get_logger().info(
@@ -136,7 +135,7 @@ class IcpNode(Node):
         if self.task >= 2:
             guess = scan_odometry.odom_guess(self.model[2], odom)
         else:
-            guess = self.last_T if keyframe else None          # Z.2: the robot moved on from the last match
+            guess = self.last_T if keyframe else None          # Z.1: the robot moved on from the last match
         begin = time.perf_counter()
         T, info = icp.icp(self.model[1], data, guess, max_iter=int(self.p["max_iter"]), eps=float(self.p["eps"]),
                           d_max=float(self.p["d_max"]), kdtree=bool(self.p["kdtree"]))
