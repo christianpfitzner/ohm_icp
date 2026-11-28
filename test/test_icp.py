@@ -1,7 +1,7 @@
 """Self check of the student files, one task at a time, without ROS and without the simulator.
 
-    python3 -m pytest test/test_icp.py -q -k task1
-    python3 -m pytest test/test_icp.py -q -k task2
+    python3 check.py 1.3     one block (the tests of block x.y are called test_taskx_y_...)
+    python3 check.py 1       a task
 """
 import math
 import os
@@ -68,7 +68,7 @@ def test_task1_2_closest_points_brute_force():
     assert distance == pytest.approx([math.hypot(0.1, 0.1), math.hypot(0.1, 0.5), 0.2, 0.4]), "not squared"
 
 
-def test_task1_3_4_best_transform_is_the_exercise_of_the_script():
+def test_task1_3_and_1_4_best_transform_is_the_exercise_of_the_script():
     # script, section 4.1, practice: M = (5, 4), (6, 2); D = (1.5, 2.7), (2, 0.5)
     M = np.array([[5.0, 4.0], [6.0, 2.0]])
     D = np.array([[1.5, 2.7], [2.0, 0.5]])
@@ -78,7 +78,7 @@ def test_task1_3_4_best_transform_is_the_exercise_of_the_script():
 
 
 @pytest.mark.parametrize("x, y, deg", [(0.3, -0.2, 7.0), (-1.0, 2.0, -40.0), (0.5, 0.5, 150.0), (0.0, 0.0, -170.0)])
-def test_task1_3_4_best_transform_finds_any_motion_from_known_pairs(x, y, deg):
+def test_task1_3_and_1_4_best_transform_finds_any_motion_from_known_pairs(x, y, deg):
     M = room()
     T_true = icp.se2(x, y, math.radians(deg))
     T = icp.best_transform(M, moved(T_true, M, slice(None)))

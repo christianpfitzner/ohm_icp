@@ -45,5 +45,6 @@ Your code: `student/icp.py`, `student/scan_odometry.py`. Launch arguments: `spee
 ## Tests
 
 ```bash
-python3 -m pytest test/test_icp.py -q -k task1
+python3 check.py 1.3                  # one block; 1 a task, nothing all; in the folder ohm_icp
+ros2 run ohm_icp check.py 1.3         # the same from any folder
 ```

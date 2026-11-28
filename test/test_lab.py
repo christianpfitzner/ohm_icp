@@ -148,3 +148,12 @@ def test_the_two_scans_are_there_with_the_true_motion():
     D, truth = two_scans.load("scan2.txt")
     assert M.shape[1] == D.shape[1] == 2 and min(len(M), len(D)) > 200
     assert truth is not None and math.hypot(truth[0, 2], truth[1, 2]) == pytest.approx(0.74, abs=0.02)
+
+
+def test_check_finds_the_lab_and_lists_every_block(capsys):
+    check = load("check.py")
+    assert check.find_root() == ROOT
+    assert check.main([]) == 0
+    out = capsys.readouterr().out
+    for block in ("1.1", "1.2", "1.4", "1.7", "2.1", "task 2"):
+        assert f"\n{block} " in out, block
