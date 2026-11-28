@@ -1,9 +1,0 @@
-iteration  1 | 355 of 355 pairs | error  653.1 mm | T: x  0.261 m, y  0.208 m, phi   6.19 deg
-iteration  2 | 355 of 355 pairs | error  553.2 mm | T: x  0.348 m, y  0.227 m, phi   8.81 deg
-iteration  3 | 355 of 355 pairs | error  521.9 mm | T: x  0.393 m, y  0.203 m, phi  10.44 deg
-... (14 lines)
-iteration 18 | 355 of 355 pairs | error  475.2 mm | T: x  0.515 m, y  0.049 m, phi  15.51 deg
-iteration 19 | 355 of 355 pairs | error  475.2 mm | T: x  0.515 m, y  0.049 m, phi  15.51 deg
-ICP after 19 iterations: x  0.515 m, y  0.049 m, phi  15.51 deg
-the true motion:          x  0.728 m, y  0.114 m, phi  16.92 deg
-ICP is off by 0.223 m and 1.41 deg

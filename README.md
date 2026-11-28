@@ -20,7 +20,7 @@ source install/setup.bash
 
 | command | what |
 |---|---|
-| `python3 student/two_scans.py --d-max 0.3` | task 1, no ROS: your ICP on two scans of `data/`, one iteration per key |
+| `python3 student/synthetic.py --d-max 0.3` | task 1, no ROS: your ICP on two made-up scans of a room, one iteration per key (`--x --y --deg`, `--metric line`) |
 | `ros2 launch ohm_icp icp.launch.py` | simulator in the hall `production`, the robot drives a loop, monitor, RViz |
 | `ros2 run ohm_icp icp_node.py --ros-args -p task:=1` | your ICP: task 1 alone, task 2 with the odometry as the start |
 | `ros2 launch ohm_icp slam.launch.py` | task 3: simulator for `slam_toolbox`, no driver (`drive:=true` for a demo), RViz with the map |
@@ -31,7 +31,7 @@ source install/setup.bash
 | `python3 hint.py 1.3` | the next of three hints for `STUDENT 1.3`; without a block: the hints opened so far |
 
 Your code: `student/icp.py`, `student/scan_odometry.py`. Launch arguments: `speed:=`, `robot:=`, `rviz:=`,
-`headless:=`, `seconds:=`.
+`headless:=` (default `true`: no simulator window, the students do not see the hall), `seconds:=`.
 
 ## Parameters of the node
 
@@ -41,6 +41,7 @@ Your code: `student/icp.py`, `student/scan_odometry.py`. Launch arguments: `spee
 | `every` | 10 | match every n-th scan (20 scans per second) |
 | `d_max` | 0.3 | m, pairs farther apart do not count; 0 = all count |
 | `max_iter`, `eps` | 50, 1e-7 | at most this many iterations; stop when the error (m²) changed by less |
+| `metric` | point | `point` point-to-point, `line` point-to-line (extra task Z.1, Z.2) |
 
 ## Tests
 

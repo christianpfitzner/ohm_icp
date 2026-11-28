@@ -34,6 +34,17 @@ Visualization Manager:
       Plane Cell Count: 20
       Reference Frame: map
       Value: true
+    - Class: rviz_default_plugins/Marker
+      Enabled: true
+      Name: map of your ICP
+      Namespaces: {}
+      Topic:
+        Depth: 5
+        Durability Policy: Volatile
+        History Policy: Keep Last
+        Reliability Policy: Reliable
+        Value: /{robot}/icp/cloud
+      Value: true
     - Class: rviz_default_plugins/MarkerArray
       Enabled: true
       Name: loop

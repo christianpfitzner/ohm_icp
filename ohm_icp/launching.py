@@ -24,7 +24,7 @@ ARGS = [
     ("robot", "muster", "robot name"),
     ("speed", "0.5", "speed of the driver along the loop, m/s"),
     ("rviz", "auto", "RViz 2 with the lab's view: auto | true | false"),
-    ("headless", "false", "without the window (SDL dummy driver)"),
+    ("headless", "true", "without the simulator window: you see only what the robot measures (false: the hall)"),
     ("seconds", "", "end after N s of simulation time (empty = until Ctrl-C)"),
 ]
 NODE = "ros2 run ohm_icp icp_node.py --ros-args -p task:=1"
@@ -33,7 +33,7 @@ SLAM_ARGS = [
     ("drive", "false", "true: the driver drives the loop (for a demo); false: you drive"),
     ("speed", "0.5", "speed of the driver along the loop, m/s"),
     ("rviz", "auto", "RViz 2 with the view of task 3: auto | true | false"),
-    ("headless", "false", "without the window (SDL dummy driver)"),
+    ("headless", "true", "without the simulator window: you see only what the robot measures (false: the hall)"),
     ("seconds", "", "end after N s of simulation time (empty = until Ctrl-C)"),
 ]
 SLAM = "ros2 launch slam_toolbox online_async_launch.py slam_params_file:=config/slam_toolbox.yaml use_sim_time:=true"

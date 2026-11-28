@@ -133,8 +133,10 @@
 \end{tabular}
 
 \section{Overview}
-A robot drives a loop around a rack in the hall \thema{production}, lap after lap (\cref{fig:hall}). You do
-not steer it: a driver node does. Your node has to find out how the robot moved. It has two sensors:
+A robot drives a loop in a hall, lap after lap: 19\,m and 360\,\textdegree{} per lap at 0.5\,m/s, about
+40\,s. You do not steer it, a driver node does, and you do not see the hall: the simulator runs without its
+window. Your node has to find out how the robot moved, and what it learns of the hall is what its scans show. It
+has two sensors:
 \begin{itemize}
   \item \textbf{Laser scanner}: 20 scans per second, 360 beams, up to 8\,m. Each range scatters by 1.5\,cm.
   \item \textbf{Odometry}: 50 messages per second from the wheels. Its wheel constants are a little wrong:
@@ -145,20 +147,12 @@ maps the new scan onto the old one is the motion of the robot in between. ICP fi
 motions and you have the pose of the robot: odometry from the laser.
 \begin{itemize}
   \item \textbf{Task 1}: ICP alone, after Besl and McKay. Each match starts at ``the robot did not move''. First
-        on made-up point sets and on two scans from a file, without ROS; then on the scans of the robot.
+        on made-up point sets and two made-up scans of a room, without ROS; then on the scans of the robot.
   \item \textbf{Task 2}: ICP with the odometry: each match starts where the odometry says the robot went.
   \item \textbf{Task 3}: a map. You drive the robot through the hall yourself, \thema{slam\_toolbox}, the SLAM
-        package of ROS, builds an occupancy grid and corrects the odometry.
+        package of ROS, builds an occupancy grid and corrects the odometry. At the end you see the hall.
+  \item \textbf{Extra task}: point-to-line ICP, if time is left.
 \end{itemize}
-
-\begin{figure}[ht]
-  \centering
-  \input{figures/hall.tikz}
-  \caption{The hall \thema{production} of the simulator from above, 20\,m \(\times\) 12\,m. Dark: walls and
-    racks. The robot drives the red loop counter-clockwise around the lower middle rack at 0.5\,m/s:
-    19\,m and 360\,\textdegree{} per lap, about 40\,s.}
-  \label{fig:hall}
-\end{figure}
 
 \begin{table}[ht]\centering
 \caption{Schedule.}
@@ -168,13 +162,14 @@ motions and you have the pose of the robot: odometry from the laser.
 min & task & done when \\
 \midrule
 0--40 & \cref{sec:task1} ICP on two point sets & \thema{python3 check.py 1}: 1.2 to 1.5 pass \\
-40--50 & \cref{sec:twoscans} Two scans, without the simulator & row 0 of \cref{tab:two} is filled in \\
-50--60 & \cref{sec:task0} The scan as a message & \cref{tab:scan} is filled in \\
-60--80 & \cref{sec:task1b} ICP in the loop & \cref{tab:alone} is filled in \\
-80--95 & \cref{sec:task1c} Pairs that do not belong & \cref{tab:two} and \cref{tab:dmax} are filled in \\
-95--125 & \cref{sec:task2} ICP with odometry & \cref{tab:odom} is filled in \\
-125--135 & break & \\
-135--180 & \cref{sec:task3} A map with \thema{slam\_toolbox} & the map is saved, \cref{tab:slam} is filled in \\
+40--55 & \cref{sec:synthetic} Two scans of a room, no simulator & row 0 of \cref{tab:synthetic} \\
+55--65 & \cref{sec:task0} The scan as a message & \cref{tab:scan} is filled in \\
+65--85 & \cref{sec:task1b} ICP in the loop & \cref{tab:alone} is filled in \\
+85--100 & \cref{sec:task1c} Pairs that do not belong & \cref{tab:synthetic} and \cref{tab:dmax} \\
+100--120 & \cref{sec:task2} ICP with odometry & \cref{tab:odom} is filled in \\
+120--130 & break & \\
+130--180 & \cref{sec:task3} A map with \thema{slam\_toolbox} & the map is saved, \cref{tab:slam} is filled in \\
+& \cref{sec:extra} Extra task: point-to-line & if time is left \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -223,8 +218,9 @@ sudo apt install ros-jazzy-slam-toolbox ros-jazzy-teleop-twist-keyboard ros-jazz
 \end{lstlisting}
 
 \paragraph{Simulator.} One launch file starts the simulator in the hall \thema{production}, the driver, the
-monitor and RViz. The robot starts to drive at once. The first two parts of task 1 do without it: you need it
-from \cref{sec:task0} on.
+monitor and RViz. The robot starts to drive at once. The simulator has no window: RViz shows what the robot
+measures and what your node makes of it, never the hall. The first two parts of task 1 do without the
+simulator: you need it from \cref{sec:task0} on.
 \begin{lstlisting}
 ros2 launch ohm_icp icp.launch.py
 \end{lstlisting}
@@ -396,22 +392,22 @@ enough for the exercise of the script, and not for the room?
 \solution{task1a}
 
 \newpage
-\section{Task 1: two scans, without the simulator\minutes{10}}
-\label{sec:twoscans}
-\runningterms{terminal 3 & \texttt{python3 student/two\_scans.py} \quad (in the folder \datei{ohm\_icp}; no simulator)}
+\section{Task 1: two scans of a room, without the simulator\minutes{15}}
+\label{sec:synthetic}
+\runningterms{terminal 3 & \texttt{python3 student/synthetic.py} \quad (in the folder \datei{ohm\_icp}; no simulator)}
 
-Now two real scans of the hall, saved to files. The robot took them 1.5\,s apart where the loop turns up the
-right side of the rack (\cref{fig:hall}). \datei{data/scan1.txt} is the model \(M\), \datei{data/scan2.txt}
-the data \(D\): one point \(x\ y\) per line, in metres, in the frame of the laser. \datei{student/two\_scans.py}
-(given) reads both, runs your \thema{icp()} on them and draws one iteration after the other: \(M\) grey,
-\(D\) where ICP starts amber, \(D\) after the iteration red, the pairs of step 1 light blue. A key or a click
-shows the next iteration. The terminal prints a line per iteration, at the end the true motion of the robot
-(from the simulator) and how far ICP is off.
+Now two scans, made up but as a laser scanner takes them: 360 beams 1\,\textdegree{} apart, up to 8\,m, each
+range off by 1\,cm. The room is a corridor with a box and a door into a side room. Scan 1 is the model \(M\).
+Then the robot moves 0.6\,m forward, 0.1\,m to the left and turns by 20\,\textdegree, and takes scan 2, the
+data \(D\). Each scan is in the frame of the robot when it took it. \datei{student/synthetic.py} (given) runs
+your \thema{icp()} on them and draws one iteration after the other: \(M\) grey, \(D\) where ICP starts amber,
+\(D\) after the iteration red, the pairs of step 1 light blue. A key or a click shows the next iteration. The
+terminal prints a line per iteration, at the end the true motion and how far ICP is off.
 
 \begin{table}[ht]\centering
 \renewcommand{\arraystretch}{1.4}
-\caption{The two scans. Fill in the row 0 now, the other two in \cref{sec:task1c}.}
-\label{tab:two}
+\caption{The two scans of the room. Fill in the row 0 now, the other two in \cref{sec:task1c}.}
+\label{tab:synthetic}
 \begin{tabular}{@{}p{2.0cm}p{2.0cm}p{2.0cm}p{3.6cm}p{3.2cm}@{}}
 \toprule
 \thema{-{}-d-max} in m & iterations & pairs that count & ICP: \(x\), \(y\) in m, \(\phi\) in \textdegree & off by, m and \textdegree \\
@@ -424,26 +420,27 @@ shows the next iteration. The terminal prints a line per iteration, at the end t
 \end{table}
 
 \begin{itemize}
-  \item The true motion is 0.73\,m. How far does the first iteration move \(D\)? Why so little?
-  \item Watch the pairs of the last iterations. Which points of \(D\) have no partner in \(M\), because scan 1 did
-        not see that wall? Where do they pull \(D\)?
-  \item The error no longer gets smaller and ICP stops, 0.2\,m off. Is that the smallest error (4.4) there is?
-        What did ICP find?
+  \item How far does the first iteration move \(D\)? Why so little?
+  \item Watch the pairs of the last iterations. Which points of \(D\) have no partner in \(M\)? Why did scan 1
+        not see them? Where do their pairs pull \(D\)?
+  \item Your own motions: \thema{-{}-x}, \thema{-{}-y} in metres, \thema{-{}-deg} in degrees, e.g.
+        \thema{python3 student/synthetic.py -{}-deg 90}. How large may the motion be? Try
+        \thema{-{}-deg 180}: what does ICP find, and why?
 \end{itemize}
 
 \begin{seebox}
-  \centering\resizebox{0.85\linewidth}{!}{\input{figures/two_scans.tikz}}\par\smallskip
-  \raggedright{\footnotesize\color{ohmgrey}\thema{two\_scans.py} with every pair counting: grey \(M\), amber
+  \centering\resizebox{0.85\linewidth}{!}{\input{figures/synthetic.tikz}}\par\smallskip
+  \raggedright{\footnotesize\color{ohmgrey}\thema{synthetic.py} with every pair counting: grey \(M\), amber
     \(D\) at the start, red \(D\) at the end, light blue every third pair of the last iteration. Terminal 3:}
   \lstinputlisting[basicstyle=\ttfamily\scriptsize, aboveskip=2pt, belowskip=0pt, xleftmargin=4pt,
-                   framexleftmargin=3pt, breakindent=1.5em]{figures/term_two_scans.txt}
+                   framexleftmargin=3pt, breakindent=1.5em]{figures/term_synthetic.txt}
 \end{seebox}
 
 \begin{checkpoint}
 ICP converges, but not to the truth: every point of \(D\) gets a partner, also the points of a wall that is
 only in scan 2. \Cref{sec:task1c} gives these pairs the weight 0.
 \end{checkpoint}
-\solution{twoscans}
+\solution{synthetic}
 
 \newpage
 \section{Task 1: the scan as a message\minutes{10}}
@@ -485,7 +482,8 @@ the range of a beam that hits nothing & \\
 
 \begin{itemize}
   \item Beam 0 points forward (\(x\) of the robot). In which direction does beam 90 point?
-  \item Watch the simulator window: the scan is drawn as dots. Which beams hit nothing on the loop?
+  \item \thema{ros2 topic echo --once /muster/scan -{}-field ranges}: which beams read \thema{range\_max}? In which
+        directions does the robot see no wall within 8\,m?
 \end{itemize}
 
 \begin{checkpoint}
@@ -524,7 +522,8 @@ the old scan. The pose at the old scan maps that frame into the hall.
 \end{todo}
 
 Start the node. It starts where the odometry is. Watch RViz: grey the model, amber the new scan where ICP
-starts, red the new scan where ICP put it, light blue the pairs. Let the robot drive one full lap
+starts, red the new scan where ICP put it, light blue the pairs. Light grey grows the map of your ICP: every
+matched scan, put where your ICP says the robot was. It is all you see of the hall. Let the robot drive one full lap
 (\(\approx 40\)\,s) and take the line \thema{lap 1} of the monitor. Fill in \cref{tab:alone}.
 
 \begin{table}[ht]\centering
@@ -545,6 +544,7 @@ ICP & & & & \\
 \begin{itemize}
   \item Which of the two is better in heading? Which one in distance?
   \item In RViz, watch the pairs while the robot passes a rack. Do all of them connect the same wall?
+  \item The map of your ICP after one lap and after a second one: where do the walls come out twice?
 \end{itemize}
 
 \expected[\thema{d\_max:=0}; ]{dmax0}
@@ -574,8 +574,8 @@ apart than \thema{d\_max}.
 \test{\thema{python3 check.py 1.7}}
 \end{todo}
 
-First the two scans of \cref{sec:twoscans} again, in terminal 3: \thema{python3 student/two\_scans.py
--{}-d-max 0.3}, then with 1.0. Fill in \cref{tab:two}. Watch the pairs of the far wall.
+First the room of \cref{sec:synthetic} again, in terminal 3: \thema{python3 student/synthetic.py
+-{}-d-max 0.3}, then with 1.0. Fill in \cref{tab:synthetic}. Watch the pairs of the far wall.
 
 Then the loop. The default of the node is \thema{d\_max} = 0.3\,m. Run one lap with it, then one with
 1.0\,m. Fill in \cref{tab:dmax} (the row 0 is from \cref{tab:alone}).
@@ -596,9 +596,11 @@ Then the loop. The default of the node is \thema{d\_max} = 0.3\,m. Run one lap w
 \end{table}
 
 \begin{itemize}
-  \item On the two scans 1.0\,m is as good as 0.3\,m. On the loop it helps less. Why?
-  \item The robot moved 0.73\,m between the two scans, 25\,cm between two matches on a straight. What would
-        happen with \thema{d\_max} = 0.1\,m? Try it on the two scans.
+  \item Why does 1.0\,m help less than 0.3\,m, in the room and on the loop?
+  \item The robot moved 0.6\,m between the two scans of the room, 25\,cm between two matches on a straight.
+        What would happen with \thema{d\_max} = 0.1\,m? Try it on the room.
+  \item With \thema{-{}-d-max 0.3}, try the large motions of \cref{sec:synthetic} again
+        (\thema{-{}-deg 90}, \thema{-{}-x 1.5}). What does \thema{d\_max} need from the start of ICP?
 \end{itemize}
 
 \expected[\thema{d\_max:=0.3}; ]{alone}
@@ -610,9 +612,9 @@ heading by more than a factor two. In position it is not better: its path is sti
 \solution{task1c}
 
 \newpage
-\section{Task 2: ICP with odometry\minutes{30}}
+\section{Task 2: ICP with odometry\minutes{20}}
 \label{sec:task2}
-\running{}{-p task:=1 -p every:=20 \textsf{, then} -p task:=2 \textsf{ with the rows of \cref{tab:odom}}}
+\running{}{-p task:=1 -p every:=20 \textsf{, then} -p task:=2 -p every:=20}
 
 ICP alone starts every match at the identity, as if the robot had not moved. The odometry knows better: it
 measured how far the robot went and how much it turned. Start ICP there. The odometry gives two poses in its
@@ -634,8 +636,7 @@ ICP stays as it is.
 \end{todo}
 
 First see what ICP alone does with larger steps: start task 1 with \thema{every:=20}, one lap. That is half a
-metre and up to 36\,\textdegree{} in a corner between two matches. Then start the node with \thema{task:=2} and
-try the other rows of \cref{tab:odom}, one lap each.
+metre and up to 36\,\textdegree{} in a corner between two matches. Then one lap with \thema{task:=2}.
 
 \begin{table}[ht]\centering
 \renewcommand{\arraystretch}{1.4}
@@ -646,9 +647,7 @@ try the other rows of \cref{tab:odom}, one lap each.
 \thema{task}, \thema{every}, \thema{d\_max} & driven in m & turned in \textdegree & error in m & error in \textdegree & iterations \\
 \midrule
 1, 20, 0.3 & & & & & \\
-2, 10, 0.3 & & & & & \\
 2, 20, 0.3 & & & & & \\
-2, 10, 0 & & & & & \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -669,12 +668,10 @@ try the other rows of \cref{tab:odom}, one lap each.
   \item Task 2 with \thema{every} = 20 works (\cref{fig:match}, right). Why? Why does ICP need fewer
         iterations?
   \item The odometry drives 3\,\% too far. ICP starts from it. Does the ICP path come out 3\,\% too long?
-  \item Without \thema{d\_max} (last row) ICP is about as bad in heading as the odometry it started from,
-        or worse. Why?
   \item Which sensor knows the distance well, which the heading?
 \end{itemize}
 
-\expected[\thema{every:=10}; ]{odom}
+\expected[\thema{task:=2 every:=20}; ]{odom}
 
 \begin{checkpoint}
 \thema{python3 check.py 2} passes. After one lap ICP with odometry is more than five times better than the
@@ -683,7 +680,7 @@ odometry, in position and in heading. Show the plots of \thema{plot\_run.py} for
 \solution{task2}
 
 \newpage
-\section{Task 3: a map with \texorpdfstring{\thema{slam\_toolbox}}{slam\_toolbox}\minutes{45}}
+\section{Task 3: a map with \texorpdfstring{\thema{slam\_toolbox}}{slam\_toolbox}\minutes{50}}
 \label{sec:task3}
 Your ICP chains scan to scan. Each link adds a small error, and nothing ever takes it back. A SLAM system keeps
 the old scans, matches the new ones against them, notices when the robot is back in a known place, and builds a
@@ -752,7 +749,7 @@ closure. With the optimised poses it builds the occupancy grid of 5\,cm cells, (
 \end{questions}
 \solution{theory_task3}
 
-\subsection{Mapping\minutes{35}}
+\subsection{Mapping\minutes{40}}
 \label{sec:mapping}
 \runningterms{terminal 1 & \texttt{ros2 launch ohm\_icp slam.launch.py} \\
   terminal 2 & \texttt{ros2 launch slam\_toolbox online\_async\_launch.py slam\_params\_file:=config/slam\_toolbox.yaml
@@ -776,9 +773,9 @@ ros2 run tf2_tools view_frames
         what is new, and who publishes it?
   \item Start terminal 3. It reads the keys while it has the focus: \thema{i} forward, \thema{,} back,
         \thema{j} and \thema{l} turn, \thema{J} and \thema{L} (with shift) sideways, \thema{k} stop. It starts at
-        0.5\,m/s and 1\,rad/s; \thema{z} makes both slower. Drive once around the lower middle rack
-        (\cref{fig:hall}), then through the whole hall and back to the start. Watch grey cells turn white and
-        black. Do not drive into a rack: the robot stops, but its wheels turn on, and the odometry counts on.
+        0.5\,m/s and 1\,rad/s; \thema{z} makes both slower. You see the hall only as the map grows: drive
+        around the racks you find, everywhere the map is still empty, and back to the start. Watch grey cells
+        turn white and black. Do not drive into a rack: the robot stops, but its wheels turn on, and the odometry counts on.
   \item Terminal 1 prints every 10\,s the error of the odometry and of \thema{slam\_toolbox} against the truth,
         from the start of \thema{slam\_toolbox} on, and \thema{map} \(\to\) \thema{muster/odom}. After 40\,m or
         more, fill in the upper half of \cref{tab:slam}.
@@ -819,11 +816,20 @@ maps per second on \thema{/map} & \\
   \item The odometry is off by 1 or 2\,m, but the translation of \thema{map} \(\to\) \thema{muster/odom} is several
         metres. Why? (Hint: around which point does the angle of this transform turn the odometry?)
   \item The error of the odometry grows with every metre. Why does the one of \thema{slam\_toolbox} not?
-  \item Compare \datei{hall\_map.pgm} with \cref{fig:hall}. Which parts are grey, and why?
+  \item Now the hall as it is, \cref{fig:hall}. Compare it with \datei{hall\_map.pgm}. Which parts are grey,
+        and why? Where did the robot of tasks 1 and 2 drive?
   \item \datei{hall\_map.yaml} has two thresholds, \thema{occupied\_thresh} and \thema{free\_thresh}: a cell above
         the first is black, below the second white. Which log-odds (4.19) are these?
   \item What does \thema{slam\_toolbox} do that your ICP of task 2 does not?
 \end{itemize}
+
+\begin{figure}[ht]
+  \centering
+  \input{figures/hall.tikz}
+  \caption{The hall \thema{production} of the simulator from above, 20\,m \(\times\) 12\,m. Dark: walls and
+    racks. Red: the loop of tasks 1 and 2, counter-clockwise around the lower middle rack.}
+  \label{fig:hall}
+\end{figure}
 
 \begin{seebox}
   \centering\includegraphics[width=0.62\linewidth]{figures/slam_map.png}\par\smallskip
@@ -839,5 +845,78 @@ maps per second on \thema{/map} & \\
 \thema{muster/odom}, and what does it say? Why does the error of \thema{slam\_toolbox} stay at a few centimetres?
 \end{checkpoint}
 \solution{task3}
+
+\newpage
+\section{Extra task: point-to-line\hfill{\normalsize\mdseries\color{ohmgrey}if time is left}}
+\label{sec:extra}
+\running{}{-p task:=1 -p metric:=line}
+
+ICP alone came out some 6\,\% short in \cref{tab:dmax}: each match finds a little too little motion. Two scans
+hit a wall at different places. The true partner of a point \(\vec d_i\) is a place on the wall between two
+points of \(M\), not a point of \(M\). Point-to-point pulls \(\vec d_i\) onto its closest point \(\vec m_i\) and
+stops where every point sits on an old neighbour. Point-to-line only counts the distance of the moved point to
+the line through \(\vec m_i\) along the wall, the line with the normal \(\vec n_i\). Sliding along the wall
+costs nothing:
+\begin{equation*}
+  E_\text{line}(\matsym R, \vec t) = \sum_i \big(\vec n_i\T (\matsym R \vec d_i + \vec t - \vec m_i)\big)^2 .
+\end{equation*}
+There is no closed form as (4.14). For a small angle \(\matsym R(\phi)\, \vec d \approx \vec d + \phi\,(-d_y,\ d_x)\T\),
+and each distance becomes linear in \(\vec u = (t_x,\ t_y,\ \phi)\T\):
+\begin{equation*}
+  e_i \approx r_i + \matsym J_i \vec u , \qquad r_i = \vec n_i\T (\vec d_i - \vec m_i) , \qquad
+  \matsym J_i = \big(n_x,\ \ n_y,\ \ n_y d_x - n_x d_y\big) .
+\end{equation*}
+With all pairs stacked, the \(\vec u\) with the smallest \(\sum_i e_i^2\) solves the \(3\times3\) system
+\(\matsym J\T \matsym J\, \vec u = -\matsym J\T \vec r\). That is step 2; steps 1, 3 and 4 stay as they are.
+
+The normal at \(\vec m_i\) comes from \(\vec m_i\) and its four closest neighbours in \(M\). Shifted by their
+mean they scatter along the wall and hardly across it. Of their \(2\times2\) scatter matrix
+\(\matsym C = \sum \vec p\,' \vec p\,'^{\mathsf T}\) the eigenvector to the larger eigenvalue points along the
+wall, the one to the smaller eigenvalue across it: the normal.
+
+\begin{todo}{Z.1}
+\where{\datei{icp.py}, \thema{normals(M, k)}, inside the loop over the points}
+\given{\thema{P}, \(k\times2\): the point and its \(k-1\) closest neighbours; \thema{np.linalg.eigh(C)} gives
+       the eigenvalues ascending and the eigenvectors as columns, of length 1}
+\result{\thema{N[i]}, the eigenvector of \(\matsym C\) to the smaller eigenvalue}
+\test{\thema{python3 check.py Z.1}}
+\end{todo}
+
+\begin{todo}{Z.2}
+\where{\datei{icp.py}, \thema{best\_transform\_line(M, D, N)}}
+\given{\thema{M}, \thema{D}, \thema{N}, all \(N\times2\): row \(i\) of each belongs to pair \(i\)}
+\result{\thema{r} (\(N\) numbers), \thema{J} (\(N\times3\)) and \thema{u} with \thema{np.linalg.solve}. The
+       \thema{return se2(...)} is below your lines}
+\test{\thema{python3 check.py Z.2}}
+\end{todo}
+
+First the room: \thema{python3 student/synthetic.py -{}-metric line -{}-d-max 0.3}. Then the loop: one lap
+with the node as in \emph{Running} (\thema{d\_max} 0.3 is the default). Fill in \cref{tab:line}; the row
+point-to-point is from \cref{tab:synthetic} and \cref{tab:dmax}.
+
+\begin{table}[ht]\centering
+\renewcommand{\arraystretch}{1.4}
+\caption{Point-to-point and point-to-line, both with \thema{d\_max} 0.3. Fill in.}
+\label{tab:line}
+\begin{tabular}{@{}p{2.8cm}p{1.9cm}p{1.9cm}p{2.0cm}p{2.6cm}p{1.8cm}@{}}
+\toprule
+& \multicolumn{2}{l}{the room} & \multicolumn{3}{l}{one lap, task 1} \\
+step 2 & iterations & off by, m & driven in m & error, m and \textdegree & iterations \\
+\midrule
+point-to-point & & & & & \\
+point-to-line & & & & & \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{itemize}
+  \item Why is the path of point-to-line no longer too short?
+  \item Why does point-to-line need fewer iterations?
+  \item A long corridor, nothing but two parallel walls: every normal points across. Which part of
+        \(\vec u\) can point-to-line not find there? What does that do to \(\matsym J\T \matsym J\)?
+\end{itemize}
+
+\expected[\thema{metric:=line}; ]{line}
+\solution{extra}
 
 \end{document}

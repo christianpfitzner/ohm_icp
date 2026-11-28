@@ -1,0 +1,9 @@
+iteration  1 | 360 of 360 pairs | error  539.0 mm | T: x  0.154 m, y  0.190 m, phi    4.41 deg
+iteration  2 | 360 of 360 pairs | error  462.9 mm | T: x  0.243 m, y  0.223 m, phi    6.53 deg
+iteration  3 | 360 of 360 pairs | error  426.3 mm | T: x  0.304 m, y  0.221 m, phi    8.56 deg
+... (16 lines)
+iteration 20 | 360 of 360 pairs | error  205.0 mm | T: x  0.513 m, y  0.096 m, phi   20.43 deg
+iteration 21 | 360 of 360 pairs | error  205.0 mm | T: x  0.513 m, y  0.096 m, phi   20.44 deg
+ICP after 21 iterations: x  0.513 m, y  0.096 m, phi   20.44 deg
+the true motion:          x  0.600 m, y  0.100 m, phi   20.00 deg
+ICP is off by 0.087 m and 0.44 deg

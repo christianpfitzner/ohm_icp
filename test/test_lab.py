@@ -142,12 +142,11 @@ def test_the_template_leaves_the_solutions_out():
     assert "supervisor only" not in tex, "solution text belongs in docs/solutions/, not in icp.tex"
 
 
-def test_the_two_scans_are_there_with_the_true_motion():
-    two_scans = load("student/two_scans.py")
-    M, _ = two_scans.load("scan1.txt")
-    D, truth = two_scans.load("scan2.txt")
-    assert M.shape[1] == D.shape[1] == 2 and min(len(M), len(D)) > 200
-    assert truth is not None and math.hypot(truth[0, 2], truth[1, 2]) == pytest.approx(0.74, abs=0.02)
+def test_the_synthetic_room_is_closed_and_the_far_wall_only_in_scan_2():
+    synthetic = load("student/synthetic.py")
+    M, D, _ = synthetic.dataset()
+    assert len(M) > 300 and len(D) == synthetic.BEAMS, "scan 2 sees a wall in every direction"
+    assert len(M) < len(D), "the end wall of the corridor is beyond 8 m at scan 1"
 
 
 def test_check_finds_the_lab_and_lists_every_block(capsys):
@@ -155,5 +154,5 @@ def test_check_finds_the_lab_and_lists_every_block(capsys):
     assert check.find_root() == ROOT
     assert check.main([]) == 0
     out = capsys.readouterr().out
-    for block in ("1.1", "1.2", "1.4", "1.7", "2.1", "task 2"):
+    for block in ("1.1", "1.2", "1.4", "1.7", "2.1", "task 2", "Z.1", "Z.2"):
         assert f"\n{block} " in out, block

@@ -12,7 +12,8 @@ The node is given; the ICP it runs is yours, in `icp.py` and `scan_odometry.py` 
 
 The pose starts where the odometry is when the node starts (at the start of the simulator: the spawn).
 Results: /<robot>/icp/pose (the pose after every match), /<robot>/icp/markers (model, data and pairs of
-the newest match, for RViz), /<robot>/icp/info (settings and numbers as JSON), every 5 s one line here.
+the newest match, for RViz), /<robot>/icp/cloud (every matched scan put where your ICP says the robot was:
+the map of your ICP), /<robot>/icp/info (settings and numbers as JSON), every 5 s one line here.
 """
 import collections
 import json
@@ -47,8 +48,10 @@ PARAMETERS = {
     "d_max": 0.3,               # m: pairs farther apart do not count (STUDENT 1.7); 0 = all count
     "max_iter": 50,             # iterations of ICP at most
     "eps": 1e-7,                # m^2: stop when the error changed by less than this
+    "metric": "point",          # point: point-to-point (Besl and McKay); line: point-to-line (extra task Z)
 }
 RESTART = 5.0                   # s: a longer step (or a step back) means the simulator was restarted
+CELL = 0.05                     # m: the cloud keeps one point per cell of this size
 
 
 class IcpNode(Node):
@@ -64,14 +67,18 @@ class IcpNode(Node):
         self.pub_pose = self.create_publisher(PoseStamped, f"/{robot}/icp/pose", 10)
         self.pub_info = self.create_publisher(String, f"/{robot}/icp/info", 10)
         self.pub_markers = self.create_publisher(MarkerArray, f"/{robot}/icp/markers", 1)
+        self.pub_cloud = self.create_publisher(Marker, f"/{robot}/icp/cloud", 1)
+        self.create_timer(1.0, self.draw_cloud)
         start = "the identity" if self.task == 1 else "the odometry"
         self.get_logger().info(
-            f"task {self.task} (ICP from {start}), every {self.p['every']}. scan, d_max {self.p['d_max']} m, "
+            f"task {self.task} (ICP from {start}, point-to-{self.p['metric']}), every {self.p['every']}. scan, "
+            f"d_max {self.p['d_max']} m, "
             f"max_iter {self.p['max_iter']}, eps {self.p['eps']:g}; waiting for /{robot}/scan and /{robot}/odom")
 
     def reset(self) -> None:
         self.pose, self.model, self.run = None, None, None
         self.model_pose = None                                    # the pose at the model
+        self.cloud, self.cloud_t = {}, 0.0                        # cell -> point in map: the map of your ICP
         self.first_scan, self.scans, self.last_scan, self.last_log = None, 0, None, -1e9
         self.matches, self.iterations, self.ms, self.pairs, self.error = 0, 0, 0.0, 0, 0.0
 
@@ -121,7 +128,7 @@ class IcpNode(Node):
         guess = scan_odometry.odom_guess(self.model[2], odom) if self.task >= 2 else None
         begin = time.perf_counter()
         T, info = icp.icp(self.model[1], data, guess, max_iter=int(self.p["max_iter"]), eps=float(self.p["eps"]),
-                          d_max=float(self.p["d_max"]))
+                          d_max=float(self.p["d_max"]), metric=str(self.p["metric"]))
         ms = (time.perf_counter() - begin) * 1e3
         before = self.model_pose                                  # where the robot was at the model
         self.pose = scan_odometry.next_pose(self.model_pose, T)
@@ -131,6 +138,9 @@ class IcpNode(Node):
         self.pairs, self.error = info["pairs"], info["error"]
         self.publish(t, before, data, (T, guess, info, ms))
         self.model, self.model_pose = (t, data, odom), self.pose
+        for px, py in icp.transform(self.pose, data):             # the new scan where your ICP put the robot
+            self.cloud.setdefault((int(px // CELL), int(py // CELL)), (float(px), float(py)))
+        self.cloud_t = t
 
     # ------------------------------------------------------------------ results
 
@@ -181,6 +191,14 @@ class IcpNode(Node):
                                  Point(x=float(model[index[j]][0]), y=float(model[index[j]][1]), z=0.05)]
         markers.markers.append(pairs)
         self.pub_markers.publish(markers)
+
+    def draw_cloud(self) -> None:
+        """All matched scans, each at the pose your ICP found for it: grey dots in map, one per 5 cm cell."""
+        if not self.cloud:
+            return
+        m = marker(0, "map of your ICP", Marker.POINTS, self.cloud_t, (0.85, 0.85, 0.85, 0.7), 0.04)
+        m.points = [Point(x=x, y=y, z=-0.01) for x, y in self.cloud.values()]
+        self.pub_cloud.publish(m)
 
 
 def stamp(msg) -> float:
