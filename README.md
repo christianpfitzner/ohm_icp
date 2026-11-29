@@ -2,9 +2,11 @@
 
 Lab *ICP* for the simulator [ir-mecanum-lab](https://github.com/christianpfitzner/ir-mecanum-lab): scan matching
 after Besl and McKay, first alone, then with the odometry as the start; then a map with `slam_toolbox`.
-Handout: `docs/icp.pdf` (`make` in `docs/`).
+Handout: [docs/icp.pdf](docs/icp.pdf), the same text in the [wiki](https://github.com/christianpfitzner/ohm_icp/wiki).
 
 ## Install
+
+Students: fork this repository first and clone your fork instead.
 
 ```bash
 sudo apt install ros-$ROS_DISTRO-slam-toolbox ros-$ROS_DISTRO-teleop-twist-keyboard ros-$ROS_DISTRO-nav2-map-server ros-$ROS_DISTRO-tf2-tools
