@@ -51,3 +51,5 @@ Your code: `student/icp.py`, `student/scan_odometry.py`. Launch arguments: `spee
 python3 check.py 1.3                  # one block; 1 a task, nothing all; in the folder ohm_icp
 ros2 run ohm_icp check.py 1.3         # the same from any folder
 ```
+
+On GitHub every push runs these checks too: tab *Actions*, the run, its summary (in a fork switch Actions on there once).
