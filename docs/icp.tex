@@ -855,7 +855,7 @@ ICP alone came out some 6\,\% short in \cref{tab:dmax}: each match finds a littl
 hit a wall at different places. The true partner of a point \(\vec d_i\) is a place on the wall between two
 points of \(M\), not a point of \(M\). Point-to-point pulls \(\vec d_i\) onto its closest point \(\vec m_i\) and
 stops where every point sits on an old neighbour. Point-to-line only counts the distance of the moved point to
-the line through \(\vec m_i\) along the wall, the line with the normal \(\vec n_i\). Sliding along the wall
+the line through \(\vec m_i\) along the wall, the line with the normal \(\vec n_i\) (\cref{fig:pointline}). Sliding along the wall
 costs nothing:
 \begin{equation*}
   E_\text{line}(\matsym R, \vec t) = \sum_i \big(\vec n_i\T (\matsym R \vec d_i + \vec t - \vec m_i)\big)^2 .
@@ -868,6 +868,16 @@ and each distance becomes linear in \(\vec u = (t_x,\ t_y,\ \phi)\T\):
 \end{equation*}
 With all pairs stacked, the \(\vec u\) with the smallest \(\sum_i e_i^2\) solves the \(3\times3\) system
 \(\matsym J\T \matsym J\, \vec u = -\matsym J\T \vec r\). That is step 2; steps 1, 3 and 4 stay as they are.
+
+\begin{figure}[ht]
+  \centering
+  \resizebox{\linewidth}{!}{\input{figures/pointline.tikz}}
+  \caption{One wall, scanned twice. Grey the points of \(M\), amber those of \(D\), blue the error of each pair,
+    dashed red the line through \(\vec m_i\).
+    Left, point-to-point: the smallest error moves \(D\) onto the old points, also along the wall. Right,
+    point-to-line: only the part along \(\vec n_i\) counts, so \(D\) moves straight onto the wall.}
+  \label{fig:pointline}
+\end{figure}
 
 The normal at \(\vec m_i\) comes from \(\vec m_i\) and its four closest neighbours in \(M\). Shifted by their
 mean they scatter along the wall and hardly across it. Of their \(2\times2\) scatter matrix
