@@ -3,6 +3,7 @@
 Lab *ICP* for the simulator [ir-mecanum-lab](https://github.com/christianpfitzner/ir-mecanum-lab): scan matching
 after Besl and McKay, first alone, then with the odometry as the start; then a map with `slam_toolbox`.
 Handout: [docs/icp.pdf](docs/icp.pdf), the same text in the [wiki](https://github.com/christianpfitzner/ohm_icp/wiki).
+Questions: [Discussions](https://github.com/christianpfitzner/ohm_icp/discussions), category *Q&A*.
 
 ## Install
 
