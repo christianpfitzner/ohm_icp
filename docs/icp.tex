@@ -211,7 +211,7 @@ colcon build --symlink-install --packages-select mecanum_lab_interfaces mecanum_
 \begin{lstlisting}
 source install/setup.bash
 \end{lstlisting}
-You do not need to build again after a change to your code. Just start the node again. Task 3 needs four
+You do not need to build again after a change to your code. Start the node again. Task 3 needs four
 packages of ROS. If \thema{ros2 pkg list | grep slam\_toolbox} prints nothing, install them:
 \begin{lstlisting}
 sudo apt install ros-jazzy-slam-toolbox ros-jazzy-teleop-twist-keyboard ros-jazzy-nav2-map-server ros-jazzy-tf2-tools
@@ -292,8 +292,9 @@ the code. Each call opens the next one, in the folder \datei{ohm\_icp}:
 \begin{lstlisting}
 python3 hint.py 1.3
 \end{lstlisting}
-\thema{python3 hint.py} alone shows the hints you have opened. Try on your own first: the hints notice
-when you ask too early.
+\thema{python3 hint.py} alone shows the hints you have opened. The first hint of a block
+opens at once, the next one only after a try of your own (the \thema{raise} line is gone) and five minutes
+after the previous one.
 
 \begin{figure}[!hb]
   \centering
