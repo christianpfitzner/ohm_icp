@@ -134,23 +134,23 @@
 
 \section{Overview}
 A robot drives a loop in a hall, lap after lap: 19\,m and 360\,\textdegree{} per lap at 0.5\,m/s, about
-40\,s. You do not steer it, a driver node does, and you do not see the hall: the simulator runs without its
-window. Your node has to find out how the robot moved, and what it learns of the hall is what its scans show. It
-has two sensors:
+40\,s. A driver node steers it. The simulator runs without its window: you see the hall only through the scans
+of the robot. Your node finds out how the robot moved, from two sensors:
 \begin{itemize}
   \item \textbf{Laser scanner}: 20 scans per second, 360 beams, up to 8\,m. Each range scatters by 1.5\,cm.
   \item \textbf{Odometry}: 50 messages per second from the wheels. Its wheel constants are a little wrong:
         every path is 3\,\% too long, every turn 3\,\% too large.
 \end{itemize}
 Two scans taken a moment apart see the same racks and walls, a little shifted and turned. The transform that
-maps the new scan onto the old one is the motion of the robot in between. ICP finds it. Chain all these
-motions and you have the pose of the robot: odometry from the laser.
+maps the new scan onto the old one is the motion of the robot in between; ICP finds it. Chained, these
+motions give the pose of the robot: odometry from the laser.
 \begin{itemize}
-  \item \textbf{Task 1}: ICP alone, after Besl and McKay. Each match starts at ``the robot did not move''. First
-        on made-up point sets and two made-up scans of a room, without ROS; then on the scans of the robot.
+  \item \textbf{Task 1}: ICP alone, after Besl and McKay. Each match starts at the identity, as if the robot
+        had not moved. First on made-up point sets and two made-up scans of a room, without ROS; then on the
+        scans of the robot.
   \item \textbf{Task 2}: ICP with the odometry: each match starts where the odometry says the robot went.
-  \item \textbf{Task 3}: a map. You drive the robot through the hall yourself, \thema{slam\_toolbox}, the SLAM
-        package of ROS, builds an occupancy grid and corrects the odometry. At the end you see the hall.
+  \item \textbf{Task 3}: a map. You drive the robot through the hall yourself; \thema{slam\_toolbox}, the SLAM
+        package of ROS, builds an occupancy grid of the hall and corrects the odometry.
   \item \textbf{Extra task}: point-to-line ICP, if time is left.
 \end{itemize}
 
@@ -161,11 +161,11 @@ motions and you have the pose of the robot: odometry from the laser.
 \toprule
 min & task & done when \\
 \midrule
-0--40 & \cref{sec:task1} ICP on two point sets & \thema{python3 check.py 1}: 1.2 to 1.5 pass \\
+0--40 & \cref{sec:task1} ICP on two point sets & \thema{python3 check.py 1}: 1.1 to 1.4 pass \\
 40--55 & \cref{sec:synthetic} Two scans of a room, no simulator & row 0 of \cref{tab:synthetic} \\
 55--65 & \cref{sec:task0} The scan as a message & \cref{tab:scan} is filled in \\
 65--85 & \cref{sec:task1b} ICP in the loop & \cref{tab:alone} is filled in \\
-85--100 & \cref{sec:task1c} Pairs that do not belong & \cref{tab:synthetic} and \cref{tab:dmax} \\
+85--100 & \cref{sec:task1c} Pairs that do not belong & \cref{tab:synthetic} and \cref{tab:dmax} are filled in \\
 100--120 & \cref{sec:task2} ICP with odometry & \cref{tab:odom} is filled in \\
 120--130 & break & \\
 130--180 & \cref{sec:task3} A map with \thema{slam\_toolbox} & the map is saved, \cref{tab:slam} is filled in \\
@@ -180,7 +180,7 @@ min & task & done when \\
 \toprule
 script & code & \\
 \midrule
-\(M = \{\vec m_i\}\), \(D = \{\vec d_j\}\) & \thema{M}, \thema{D} & model (the older scan) and data (the newer one), one point per row \\
+\(M = \{\vec m_i\}\), \(D = \{\vec d_j\}\) & \thema{M}, \thema{D} & model (older scan), data (newer scan), a point per row \\
 \(\vec c_m\), \(\vec c_d\) & \thema{c\_m}, \thema{c\_d} & the centroids \\
 \(M'\), \(D'\) & \thema{Mc}, \thema{Dc} & both sets shifted by their centroid \\
 \(\phi\), \(\vec t\), \(\matsym{T}\) & \thema{phi}, \thema{t}, \thema{T} & rotation, translation, the \(3\times3\) transform \\
@@ -190,15 +190,23 @@ script & code & \\
 \end{tabular}
 \end{center}
 Everything is in metres and radians. A pose is a \(3\times3\) transform as \(\matsym{T}\): it maps a point
-from the frame of the robot into the hall (\thema{map}).
+from the frame of the robot into the hall (\thema{map}). \Cref{fig:nodes} shows the nodes of the lab.
+
+\begin{figure}[h]
+  \centering
+  \resizebox{\linewidth}{!}{\input{figures/nodegraph.tikz}}
+  \caption{The nodes and topics of the lab. Red: your node. Grey: given.}
+  \label{fig:nodes}
+\end{figure}
 
 \newpage
 \section{Getting started}
-\paragraph{Your own copy.} Fork \datei{ohm\_icp} on GitHub (button \emph{Fork} at the top right), then clone
-your fork into the \datei{src/} folder of your workspace. Update the simulator:
+\paragraph{Your own copy.} Fork \datei{ohm\_icp} on GitHub (button \emph{Fork} at the top right) and clone
+your fork into the \datei{src/} folder of your workspace:
 \begin{lstlisting}
 git clone git@github.com:<your-name>/ohm_icp.git
 \end{lstlisting}
+Then update the simulator, also in \datei{src/}:
 \begin{lstlisting}
 git -C ir-mecanum-lab pull
 \end{lstlisting}
@@ -211,7 +219,7 @@ colcon build --symlink-install --packages-select mecanum_lab_interfaces mecanum_
 \begin{lstlisting}
 source install/setup.bash
 \end{lstlisting}
-You do not need to build again after a change to your code. Start the node again. Task 3 needs four
+After a change to your code, start the node again; no new build is needed. Task 3 needs four
 packages of ROS. If \thema{ros2 pkg list | grep slam\_toolbox} prints nothing, install them:
 \begin{lstlisting}
 sudo apt install ros-jazzy-slam-toolbox ros-jazzy-teleop-twist-keyboard ros-jazzy-nav2-map-server ros-jazzy-tf2-tools
@@ -231,8 +239,8 @@ to find the motion from the scans (and the odometry) alone. The monitor compares
 the messages to the points, from the matches to the pose). You write the lines marked
 \begin{lstlisting}
 # the two centroids, and both sets shifted by their own centroid (eq. 4.5 to 4.8)
-# TODO STUDENT 1.3
-raise NotImplementedError("STUDENT 1.3")
+# TODO STUDENT 1.2
+raise NotImplementedError("STUDENT 1.2")
 \end{lstlisting}
 Replace the \thema{raise} line by your code. Each block has a red box in its task: \emph{where} the block is,
 what is \emph{given} there (variables already set, in the notation of the script), what to \emph{write}, and the
@@ -251,8 +259,8 @@ calls your functions and publishes the pose. It runs in a second terminal:
 \begin{lstlisting}
 ros2 run ohm_icp icp_node.py --ros-args -p task:=1
 \end{lstlisting}
-If a function is not written yet, the node stops with \thema{NotImplementedError: STUDENT 1.1}: that is the
-next one to write.
+If a function is not written yet, the node stops with \thema{NotImplementedError: STUDENT 1.5}: that is the
+next block to write.
 
 \paragraph{Self check.} The tests try your functions on made-up point sets. In the folder \datei{ohm\_icp}:
 \begin{lstlisting}
@@ -287,8 +295,8 @@ plots:
 ros2 run ohm_icp plot_run.py
 \end{lstlisting}
 
-\paragraph{Hints.} Stuck? Every block has three hints: the idea, how to write it in Python, and at last
-the code. Each call opens the next one, in the folder \datei{ohm\_icp}:
+\paragraph{Hints.} Every block has three hints: the idea, how to write it in Python, and at last the
+code. Each call opens the next one, in the folder \datei{ohm\_icp}:
 \begin{lstlisting}
 python3 hint.py 1.3
 \end{lstlisting}
@@ -296,19 +304,17 @@ python3 hint.py 1.3
 opens at once, the next one only after a try of your own (the \thema{raise} line is gone) and five minutes
 after the previous one.
 
-\begin{figure}[!hb]
-  \centering
-  \resizebox{\linewidth}{!}{\input{figures/nodegraph.tikz}}
-  \caption{The nodes and topics of the lab. Red: your node. Grey: given.}
-  \label{fig:nodes}
-\end{figure}
-
 \clearpage
-\section{Task 1: ICP on two point sets\minutes{40}}
-\label{sec:task1}
-\runningterms{terminal 3 & \texttt{python3 check.py 1.2} and so on \quad (no simulator yet)}
+\section{Task 1: ICP alone\minutes{100}}
+\label{sec:task1all}
+Every match starts at the identity, as if the robot had not moved. The node runs it with \thema{task:=1}.
 
-First the algorithm itself, without ROS: \datei{icp.py}, the four steps of the script.
+\subsection{ICP on two point sets\minutes{40}}
+\label{sec:task1}
+\runningterms{terminal 3 & \texttt{python3 check.py 1.1} and so on \quad (no simulator yet)}
+
+First the algorithm, without ROS. In \datei{icp.py}, \thema{icp()} runs the four steps of the script in a
+loop. It is given; you write the functions it calls.
 
 \begin{script}{section 4.1.3, ICP after Besl and McKay}
 \begin{enumerate}[label=\arabic*.]
@@ -340,62 +346,67 @@ and as one transform
 \end{smallmatrix}\big)\) (4.18).
 \end{script}
 
-\begin{todo}{1.2}
+\begin{todo}{1.1}
 \where{\datei{icp.py}, \thema{closest\_points(D, M)}, step 1, brute force}
 \given{\thema{D} (\(N_d \times 2\)), \thema{M} (\(N_m \times 2\)); \thema{diff}, all differences
        \(\vec d_j - \vec m_i\), an \(N_d \times N_m \times 2\) array}
 \result{\thema{index}: for every row \(j\) of \thema{D} the row of the closest \(\vec m_i\); \thema{distance}:
        that distance, not squared. Both have \(N_d\) entries}
-\test{\thema{python3 check.py 1.2}}
+\test{\thema{python3 check.py 1.1}}
 \end{todo}
 
-\begin{todo}{1.3}
+\begin{todo}{1.2}
 \where{\datei{icp.py}, \thema{best\_transform(M, D)}, first block}
 \given{\thema{M}, \thema{D}, both \(N \times 2\): row \(i\) of \thema{M} and row \(i\) of \thema{D} are pair \(i\)}
 \result{\thema{c\_m} \(= \vec c_m\), \thema{c\_d} \(= \vec c_d\), \thema{Mc} \(= M'\), \thema{Dc} \(= D'\) of
        (4.5--4.8)}
-\test{with 1.4: \thema{python3 check.py 1.3}}
+\test{with 1.3: \thema{python3 check.py 1.2}}
 \end{todo}
 
-\begin{todo}{1.4}
+\begin{todo}{1.3}
 \where{\datei{icp.py}, \thema{best\_transform(M, D)}, second block}
-\given{\thema{c\_m}, \thema{c\_d}, \thema{Mc}, \thema{Dc} from 1.3; \thema{rotation(phi)} \(= \matsym R(\phi)\),
+\given{\thema{c\_m}, \thema{c\_d}, \thema{Mc}, \thema{Dc} from 1.2; \thema{rotation(phi)} \(= \matsym R(\phi)\),
        \(2 \times 2\)}
 \result{\thema{phi} \(= \phi\) of (4.14) with \thema{math.atan2}, \thema{t} \(= \vec t\) of (4.17). The
        \thema{return se2(...)} of (4.18) is below your lines}
-\test{\thema{python3 check.py 1.4}: the exercise of the script and known motions}
+\test{\thema{python3 check.py 1.3}: the exercise of the script and known motions}
 \end{todo}
 
-\begin{todo}{1.5}
-\where{\datei{icp.py}, \thema{apply\_step(T\_step, T, D\_now)}, step 3. \thema{icp()} below it is the loop of
-       steps 1 to 4 and is given: it calls your functions of 1.2 to 1.5 in each iteration}
+\begin{todo}{1.4}
+\where{\datei{icp.py}, \thema{apply\_step(T\_step, T, D\_now)}, step 3}
 \given{\thema{T\_step}, the transform step 2 found in this iteration; \thema{T}, the transform of all iterations
        before; \thema{D\_now}, the points of \(D\) moved by \thema{T}; \thema{transform(T, P)} moves every row of
        \thema{P}}
 \result{two lines: \thema{D\_now} moved by \thema{T\_step}; \thema{T} with \thema{T\_step} added (the note
        below)}
-\test{\thema{python3 check.py 1.5}}
+\test{\thema{python3 check.py 1.4}: also the whole \thema{icp()} on a room with a box in it, moved and turned}
 \end{todo}
 
 \begin{note}
 The order of the product. ICP finds \(\matsym T_1\) in the first iteration, applies it, then finds
 \(\matsym T_2\) for the points that already moved. A point of \(D\) ends at
 \(\matsym T_2 \matsym T_1 \vec d\): the newest step stands on the \emph{left}. After \(n\) iterations
-\(\matsym T = \matsym T_n \cdots \matsym T_2 \matsym T_1\).
+\(\matsym T = \matsym T_n \cdots \matsym T_2 \matsym T_1\). The script writes the product as
+\(\matsym T_1 \matsym T_2 \cdots \matsym T_n\); with the points moved as in \thema{icp()}, the order is the
+other way round.
 \end{note}
 
-\thema{python3 check.py 1.4} also tries the exercise of the script (\(M = \{(5,4), (6,2)\}\),
-\(D = \{(1.5,2.7), (2,0.5)\}\) gives \(\phi = 13.76\)\,\textdegree{} and \(\vec t = (4.18, 1.03)\)) and a
-room with a box in it, moved and turned. Blocks 1.1, 1.6 and 1.7 stay open until the next tasks.
+\thema{python3 check.py 1.3} tries the exercise of the script: \(M = \{(5,4), (6,2)\}\) and
+\(D = \{(1.5,2.7), (2,0.5)\}\) give \(\phi = 13.76\)\,\textdegree{} and \(\vec t = (4.18, 1.03)\). Blocks 1.5 to
+1.7 follow in \cref{sec:task1b,sec:task1c}.
+\begin{itemize}
+  \item Step 1 for the exercise of the script: which point of \(M\) is closest to \((1.5, 2.7)\), which to
+        \((2, 0.5)\)? Are these the right partners?
+  \item Then how many iterations does ICP need for it? When does it need more?
+\end{itemize}
 
 \begin{checkpoint}
-\thema{python3 check.py 1} shows 1.2 to 1.5 as \emph{passes}. Why is one iteration
-enough for the exercise of the script, and not for the room?
+\thema{python3 check.py 1} shows 1.1 to 1.4 as \emph{passes}.
 \end{checkpoint}
 \solution{task1a}
 
 \newpage
-\section{Task 1: two scans of a room, without the simulator\minutes{15}}
+\subsection{Two scans of a room, without the simulator\minutes{15}}
 \label{sec:synthetic}
 \runningterms{terminal 3 & \texttt{python3 student/synthetic.py} \quad (in the folder \datei{ohm\_icp}; no simulator)}
 
@@ -440,18 +451,17 @@ terminal prints a line per iteration, at the end the true motion and how far ICP
 \end{seebox}
 
 \begin{checkpoint}
-ICP converges, but not to the truth: every point of \(D\) gets a partner, also the points of a wall that is
-only in scan 2. \Cref{sec:task1c} gives these pairs the weight 0.
+Row 0 of \cref{tab:synthetic} is filled in.
 \end{checkpoint}
 \solution{synthetic}
 
 \newpage
-\section{Task 1: the scan as a message\minutes{10}}
+\subsection{The scan as a message\minutes{10}}
 \label{sec:task0}
 \running{}{(nothing yet)}
 
-From now on the scans come from the simulator, 20 times a second, as messages of ROS. Start it
-(terminal 1). Before your node turns them into points, look at one. In terminal 3:
+From now on the scans come from the simulator, as messages of ROS. Start it (terminal 1) and look at one
+scan, in terminal 3:
 \begin{lstlisting}
 ros2 topic hz /muster/scan
 \end{lstlisting}
@@ -490,13 +500,12 @@ the range of a beam that hits nothing & \\
 \end{itemize}
 
 \begin{checkpoint}
-A beam that hits nothing is not missing: it reads \thema{range\_max}. It is no point of a wall, and your code
-has to drop it.
+\Cref{tab:scan} is filled in.
 \end{checkpoint}
 \solution{task0}
 
 \newpage
-\section{Task 1: ICP in the loop\minutes{20}}
+\subsection{ICP in the loop\minutes{20}}
 \label{sec:task1b}
 \running{}{-p task:=1 -p d\_max:=0}
 
@@ -504,13 +513,13 @@ Now the scans of the robot. The node keeps the last matched scan as the model \(
 second) becomes the data \(D\): ICP maps it onto the model, the result \(\matsym T\) is the motion of the robot
 in between. Then the new scan is the model for the next match.
 
-\begin{todo}{1.1}
+\begin{todo}{1.5}
 \where{\datei{scan\_odometry.py}, \thema{scan\_to\_points(msg)}}
 \given{\thema{msg}, one \thema{LaserScan}; \thema{ranges} \(= r_i\) and \thema{angles} \(= \alpha_i =\)
        \thema{angle\_min} \(+\, i \cdot{}\) \thema{angle\_increment} as numpy arrays}
 \result{\thema{points}, \(N \times 2\): \((r_i \cos\alpha_i,\ r_i \sin\alpha_i)\) of every beam with an echo.
        Drop every beam without one (\cref{tab:scan}) and every one below \thema{range\_min}}
-\test{\thema{python3 check.py 1.1}}
+\test{\thema{python3 check.py 1.5}}
 \end{todo}
 
 \(\matsym T\) maps the new scan onto the old one: it is the pose of the robot now, in the frame of the robot at
@@ -525,8 +534,8 @@ the old scan. The pose at the old scan maps that frame into the hall.
 \end{todo}
 
 Start the node. It starts where the odometry is. Watch RViz: grey the model, amber the new scan where ICP
-starts, red the new scan where ICP put it, light blue the pairs. Light grey grows the map of your ICP: every
-matched scan, put where your ICP says the robot was. It is all you see of the hall. Let the robot drive one full lap
+starts, red the new scan where ICP put it, light blue the pairs. In light grey the map of your ICP grows:
+every matched scan, drawn where your ICP says the robot was. Let the robot drive one full lap
 (\(\approx 40\)\,s) and take the line \thema{lap 1} of the monitor. Fill in \cref{tab:alone}.
 
 \begin{table}[ht]\centering
@@ -553,13 +562,12 @@ ICP & & & & \\
 \expected[\thema{d\_max:=0}; ]{dmax0}
 
 \begin{checkpoint}
-The ICP path has about the right shape, but it is too short, and its heading is no better than the one of
-the odometry. The next task finds out why.
+\thema{python3 check.py 1.5} and \thema{1.6} pass, \cref{tab:alone} is filled in.
 \end{checkpoint}
 \solution{task1b}
 
 \newpage
-\section{Task 1: pairs that do not belong\minutes{15}}
+\subsection{Pairs that do not belong\minutes{15}}
 \label{sec:task1c}
 \running{}{-p task:=1 \textsf{, then} -p d\_max:=1.0}
 
@@ -609,8 +617,8 @@ Then the loop. The default of the node is \thema{d\_max} = 0.3\,m. Run one lap w
 \expected[\thema{d\_max:=0.3}; ]{alone}
 
 \begin{checkpoint}
-\thema{python3 check.py 1} passes. With \thema{d\_max} = 0.3\,m ICP alone is better than the odometry in
-heading by more than a factor two. In position it is not better: its path is still too short.
+\thema{python3 check.py 1} passes, \cref{tab:synthetic} and \cref{tab:dmax} are filled in. With
+\thema{d\_max} = 0.3\,m the heading error of ICP after one lap is less than half the one of the odometry.
 \end{checkpoint}
 \solution{task1c}
 
@@ -619,8 +627,8 @@ heading by more than a factor two. In position it is not better: its path is sti
 \label{sec:task2}
 \running{}{-p task:=1 -p every:=20 \textsf{, then} -p task:=2 -p every:=20}
 
-ICP alone starts every match at the identity, as if the robot had not moved. The odometry knows better: it
-measured how far the robot went and how much it turned. Start ICP there. The odometry gives two poses in its
+ICP alone starts every match at the identity, as if the robot had not moved. The odometry measured how far
+the robot went and how much it turned: start ICP there. The odometry gives two poses in its
 own frame, \(\matsym T_\text{before}\) at the old scan and \(\matsym T_\text{now}\). The motion in between,
 in the frame of the robot at the old scan:
 \begin{equation*}
@@ -685,7 +693,7 @@ odometry, in position and in heading. Show the plots of \thema{plot\_run.py} for
 \newpage
 \section{Task 3: a map with \texorpdfstring{\thema{slam\_toolbox}}{slam\_toolbox}\minutes{50}}
 \label{sec:task3}
-Your ICP chains scan to scan. Each link adds a small error, and nothing ever takes it back. A SLAM system keeps
+Your ICP chains scan to scan. Each link adds a small error, and the errors add up. A SLAM system keeps
 the old scans, matches the new ones against them, notices when the robot is back in a known place, and builds a
 map. In this task you drive the robot through the hall yourself, and \thema{slam\_toolbox}, the standard SLAM
 package of ROS 2, maps it.
@@ -844,8 +852,7 @@ maps per second on \thema{/map} & \\
 \end{seebox}
 
 \begin{checkpoint}
-\datei{hall\_map.pgm} is saved and \cref{tab:slam} is filled in. Who publishes \thema{map} \(\to\)
-\thema{muster/odom}, and what does it say? Why does the error of \thema{slam\_toolbox} stay at a few centimetres?
+\datei{hall\_map.pgm} is saved and \cref{tab:slam} is filled in.
 \end{checkpoint}
 \solution{task3}
 
@@ -854,7 +861,7 @@ maps per second on \thema{/map} & \\
 \label{sec:extra}
 \running{}{-p task:=1 -p metric:=line}
 
-ICP alone came out some 6\,\% short in \cref{tab:dmax}: each match finds a little too little motion. Two scans
+ICP alone came out some 6\,\% short in \cref{tab:dmax}: each match finds a little less motion than the robot made. Two scans
 hit a wall at different places. The true partner of a point \(\vec d_i\) is a place on the wall between two
 points of \(M\), not a point of \(M\). Point-to-point pulls \(\vec d_i\) onto its closest point \(\vec m_i\) and
 stops where every point sits on an old neighbour. Point-to-line only counts the distance of the moved point to

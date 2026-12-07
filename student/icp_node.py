@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Lab "ICP": the node around your ICP — where the robot is, from its laser scans (and its odometry).
+"""Lab "ICP": the node that runs your ICP on the laser scans (and the odometry) and publishes the pose.
 
     ros2 launch ohm_icp icp.launch.py                                      # terminal 1
     ros2 run ohm_icp icp_node.py --ros-args -p task:=1                     # terminal 2

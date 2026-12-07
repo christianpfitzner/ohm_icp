@@ -51,7 +51,7 @@ def moved(T_true, M, keep=slice(0, None, 3)):
 
 # ------------------------------------------------------------------ task 1
 
-def test_task1_1_scan_to_points_drops_beams_without_echo():
+def test_task1_5_scan_to_points_drops_beams_without_echo():
     # four beams: forward 1 m, left no echo (range_max), back 2 m, right too close (below range_min)
     points = scan_odometry.scan_to_points(scan_msg([1.0, 8.0, 2.0, 0.01]))
     assert np.asarray(points).shape == (2, 2), "keep only range_min < r < range_max"
@@ -60,7 +60,7 @@ def test_task1_1_scan_to_points_drops_beams_without_echo():
     assert points[0] == pytest.approx([3 * math.cos(math.radians(30)), 1.5])
 
 
-def test_task1_2_closest_points_brute_force():
+def test_task1_1_closest_points_brute_force():
     M = np.array([[0.0, 0.0], [1.0, 0.0], [0.0, 2.0]])
     D = np.array([[0.9, 0.1], [0.1, 1.5], [-0.2, 0.0], [0.6, 0.0]])
     index, distance = icp.closest_points(D, M)
@@ -68,7 +68,7 @@ def test_task1_2_closest_points_brute_force():
     assert distance == pytest.approx([math.hypot(0.1, 0.1), math.hypot(0.1, 0.5), 0.2, 0.4]), "not squared"
 
 
-def test_task1_3_and_1_4_best_transform_is_the_exercise_of_the_script():
+def test_task1_2_and_1_3_best_transform_is_the_exercise_of_the_script():
     # script, section 4.1, practice: M = (5, 4), (6, 2); D = (1.5, 2.7), (2, 0.5)
     M = np.array([[5.0, 4.0], [6.0, 2.0]])
     D = np.array([[1.5, 2.7], [2.0, 0.5]])
@@ -78,14 +78,14 @@ def test_task1_3_and_1_4_best_transform_is_the_exercise_of_the_script():
 
 
 @pytest.mark.parametrize("x, y, deg", [(0.3, -0.2, 7.0), (-1.0, 2.0, -40.0), (0.5, 0.5, 150.0), (0.0, 0.0, -170.0)])
-def test_task1_3_and_1_4_best_transform_finds_any_motion_from_known_pairs(x, y, deg):
+def test_task1_2_and_1_3_best_transform_finds_any_motion_from_known_pairs(x, y, deg):
     M = room()
     T_true = icp.se2(x, y, math.radians(deg))
     T = icp.best_transform(M, moved(T_true, M, slice(None)))
     assert T == pytest.approx(T_true, abs=1e-9), "with the right pairs one step is enough; atan2, not atan"
 
 
-def test_task1_5_apply_step_moves_the_points_and_puts_the_step_left():
+def test_task1_4_apply_step_moves_the_points_and_puts_the_step_left():
     T = icp.se2(1.0, 0.0, math.radians(90.0))
     T_step = icp.se2(0.0, 0.5, math.radians(4.0))
     D_now = np.array([[1.0, 0.0], [0.0, 2.0]])
@@ -94,7 +94,7 @@ def test_task1_5_apply_step_moves_the_points_and_puts_the_step_left():
     assert T_new == pytest.approx(T_step @ T), "the newest step on the left: T_step @ T, not T @ T_step"
 
 
-def test_task1_5_icp_finds_a_small_motion_of_the_room():
+def test_task1_4_icp_finds_a_small_motion_of_the_room():
     M = room()
     T_true = icp.se2(0.15, -0.08, math.radians(4.0))
     T, info = icp.icp(M, moved(T_true, M), max_iter=100, eps=1e-12)
@@ -103,7 +103,7 @@ def test_task1_5_icp_finds_a_small_motion_of_the_room():
     assert math.hypot(x, y) < 0.02 and abs(math.degrees(phi)) < 0.3
 
 
-def test_task1_5_icp_starts_where_it_is_told():
+def test_task1_4_icp_starts_where_it_is_told():
     M = room()
     T_true = icp.se2(0.15, -0.08, math.radians(4.0))
     T, info = icp.icp(M, moved(T_true, M), T_init=T_true)
@@ -160,7 +160,7 @@ def test_task2_the_guess_brings_a_large_step_home():
 
 # ------------------------------------------------------------------ the made-up scans (student/synthetic.py)
 
-def test_task1_5_synthetic_every_pair_converges_off_the_truth():
+def test_task1_4_synthetic_every_pair_converges_off_the_truth():
     synthetic = pytest.importorskip("synthetic")
     M, D, trace, truth = synthetic.match()
     off = math.hypot(*icp.pose_of(np.linalg.inv(truth) @ trace[-1][0])[:2])

@@ -1,6 +1,6 @@
 """From the messages to the points, and from the matches to the pose of the robot.
 
-    scan_to_points(msg)              the points of one scan, in the frame of the laser     STUDENT 1.1
+    scan_to_points(msg)              the points of one scan, in the frame of the laser     STUDENT 1.5
     next_pose(pose, T)               the pose after one match                              STUDENT 1.6
     odom_guess(odom_prev, odom_now)  T as the odometry sees it, the start of ICP           STUDENT 2.1
 
@@ -18,7 +18,7 @@ from icp import se2
 
 
 def scan_to_points(msg):
-    """The points of one scan in the frame of the laser, beams without echo dropped (STUDENT 1.1).
+    """The points of one scan in the frame of the laser, beams without echo dropped (STUDENT 1.5).
 
     Beam i points at the angle angle_min + i * angle_increment, counter-clockwise from x (forward).
 
@@ -32,8 +32,8 @@ def scan_to_points(msg):
     angles = msg.angle_min + msg.angle_increment * np.arange(len(ranges))
     # keep the beams with an echo: a range above range_min and below range_max (a beam without echo comes
     # back as range_max); then x = r cos(angle), y = r sin(angle) of the kept beams, one point per row
-    # TODO STUDENT 1.1
-    raise NotImplementedError("STUDENT 1.1")
+    # TODO STUDENT 1.5
+    raise NotImplementedError("STUDENT 1.5")
     return points
 
 

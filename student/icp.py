@@ -6,9 +6,9 @@
 
 The four steps of the script, section 4.1.3, and where they are:
 
-    1  closest_points    for every d_j the closest m_i (brute force)                 STUDENT 1.2
-    2  best_transform    R and t from the pairs: centroids, eq. 4.14 and 4.17         STUDENT 1.3, 1.4
-    3  apply_step        move D by the step, add the step to T                        STUDENT 1.5
+    1  closest_points    for every d_j the closest m_i (brute force)                 STUDENT 1.1
+    2  best_transform    R and t from the pairs: centroids, eq. 4.14 and 4.17         STUDENT 1.2, 1.3
+    3  apply_step        move D by the step, add the step to T                        STUDENT 1.4
     4  icp               the loop: steps 1 to 3 until the error no longer changes     given
        pairs_kept        the weights of eq. 4.3: a pair too far apart does not count  STUDENT 1.7
 
@@ -34,7 +34,7 @@ import numpy as np
 
 
 def closest_points(D, M):
-    """Step 1, brute force: for every point d_j of D the closest point of M (STUDENT 1.2).
+    """Step 1, brute force: for every point d_j of D the closest point of M (STUDENT 1.1).
 
     Args:
         D: N_d x 2 numpy array, the data set.
@@ -46,14 +46,14 @@ def closest_points(D, M):
     """
     diff = D[:, None, :] - M[None, :, :]               # every d_j minus every m_i: N_d x N_m x 2
     # the squared distance of every d_j to every m_i (sum over the last axis of diff); then per row the
-    # column of the smallest one (np.argmin), and that smallest distance itself, not squared
-    # TODO STUDENT 1.2
-    raise NotImplementedError("STUDENT 1.2")
+    # column of the smallest one (np.argmin) and the smallest one itself (np.min), as a distance, not squared
+    # TODO STUDENT 1.1
+    raise NotImplementedError("STUDENT 1.1")
     return index, distance
 
 
 def best_transform(M, D):
-    """Step 2: the T that maps the pairs (D[i], M[i]) onto each other best, eq. 4.4 (STUDENT 1.3, 1.4).
+    """Step 2: the T that maps the pairs (D[i], M[i]) onto each other best, eq. 4.4 (STUDENT 1.2, 1.3).
 
     Args:
         M: N x 2 numpy array, the partners in the model.
@@ -63,16 +63,16 @@ def best_transform(M, D):
         T: 3 x 3 transform of eq. 4.18 with phi of eq. 4.14 and t of eq. 4.17.
     """
     # the two centroids, and both sets shifted by their own centroid (eq. 4.5 to 4.8)
+    # TODO STUDENT 1.2
+    raise NotImplementedError("STUDENT 1.2")
+    # the angle from the two sums of eq. 4.14 with math.atan2; then the translation of eq. 4.17
     # TODO STUDENT 1.3
     raise NotImplementedError("STUDENT 1.3")
-    # the angle from the two sums of eq. 4.14 with math.atan2; then the translation of eq. 4.17
-    # TODO STUDENT 1.4
-    raise NotImplementedError("STUDENT 1.4")
     return se2(t[0], t[1], phi)
 
 
 def apply_step(T_step, T, D_now):
-    """Step 3: move the data by the step of this iteration, and add the step to the transform so far (STUDENT 1.5).
+    """Step 3: move the data by the step of this iteration, and add the step to the transform so far (STUDENT 1.4).
 
     Args:
         T_step: 3 x 3 transform found in step 2 of this iteration.
@@ -80,15 +80,14 @@ def apply_step(T_step, T, D_now):
         D_now: N_d x 2 numpy array, the data set where it is now.
 
     Returns:
-        A tuple (T, D_now): T now holds both, first the old T, then T_step; D_now moved by T_step.
+        A tuple (T, D_now): T with T_step added after the old T; D_now moved by T_step.
 
     Example: iteration 1 finds T_1, iteration 2 finds T_2 for the points already moved by T_1. A point d ends at
     T_2 (T_1 d): as one matrix T_2 @ T_1, the newest step on the left.
     """
-    # D_now moved by T_step (transform(T_step, D_now)); then T with T_step added: the matrix product, T_step on
-    # the left
-    # TODO STUDENT 1.5
-    raise NotImplementedError("STUDENT 1.5")
+    # D_now moved by T_step; then T with T_step added, in the order of the example above
+    # TODO STUDENT 1.4
+    raise NotImplementedError("STUDENT 1.4")
     return T, D_now
 
 
@@ -115,14 +114,15 @@ def icp(M, D, T_init=None, max_iter=50, eps=1e-7, d_max=0.0, trace=None, metric=
     error_prev, error, used, iteration = math.inf, math.inf, 0, 0
     for iteration in range(1, max_iter + 1):
         index, distance = closest_points(D_now, M)                         # step 1: the pairs
-        keep = pairs_kept(distance, d_max)                                 #   which pairs count
+        keep = pairs_kept(distance, d_max)                                 #   the weights of eq. 4.3
         used = int(np.count_nonzero(keep))
         if used < 2:
             break
-        pairs = (M[index[keep]], None if N is None else N[index[keep]])     # the partners (and their normals)
-        T_step = step_transform(pairs[0], D_now[keep], pairs[1])            # step 2
+        M_pair = M[index[keep]]                                            # the partner of every kept point
+        N_pair = None if N is None else N[index[keep]]                     #   and its normal (point-to-line)
+        T_step = step_transform(M_pair, D_now[keep], N_pair)               # step 2
         T, D_now = apply_step(T_step, T, D_now)                            # step 3
-        error = pair_error(pairs[0], D_now[keep], pairs[1])                # eq. 4.4
+        error = pair_error(M_pair, D_now[keep], N_pair)                    # eq. 4.4
         if trace is not None:
             trace.append((T.copy(), index, keep, error))
         if abs(error_prev - error) < eps:                                  # step 4
