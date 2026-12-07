@@ -4,7 +4,6 @@
     python3 student/synthetic.py                              the robot moves 0.6 m, 0.1 m and turns 20 deg
     python3 student/synthetic.py --x 1.0 --deg 40             a motion of your own (x, y in m, deg)
     python3 student/synthetic.py --d-max 0.3                  pairs farther apart than 0.3 m do not count (STUDENT 1.7)
-    python3 student/synthetic.py --metric line                point-to-line (extra task, STUDENT Z.1, Z.2)
     python3 student/synthetic.py --save view.png              no window: the start and the end into a file
 
 A laser scanner (360 beams, 1 deg apart, 8 m, noise 1 cm) sees a corridor with a door, once from
@@ -70,11 +69,11 @@ def dataset(x=0.6, y=0.1, deg=20.0, noise=NOISE):
     return scan(START, noise, seed=1), scan(icp.pose_of(second), noise, seed=2), T_true
 
 
-def match(x=0.6, y=0.1, deg=20.0, d_max=0.0, metric="point", max_iter=50, noise=NOISE):
+def match(x=0.6, y=0.1, deg=20.0, d_max=0.0, max_iter=50, noise=NOISE):
     """Your ICP on the dataset: (M, D, trace, T_true); trace has one entry (T, index, keep, error) per iteration."""
     M, D, T_true = dataset(x, y, deg, noise)
     trace = []
-    icp.icp(M, D, d_max=d_max, max_iter=max_iter, trace=trace, metric=metric)
+    icp.icp(M, D, d_max=d_max, max_iter=max_iter, trace=trace)
     return M, D, trace, T_true
 
 
@@ -130,12 +129,11 @@ def main(argv=None) -> int:
     ap.add_argument("--y", type=float, default=0.1, help="m, to the left")
     ap.add_argument("--deg", type=float, default=20.0, help="deg, counter-clockwise")
     ap.add_argument("--d-max", type=float, default=0.0, help="m, pairs farther apart do not count; 0: all count")
-    ap.add_argument("--metric", choices=("point", "line"), default="point", help="point-to-point or point-to-line")
     ap.add_argument("--noise", type=float, default=NOISE, help="m, standard deviation of a range")
     ap.add_argument("--max-iter", type=int, default=50)
     ap.add_argument("--save", metavar="FILE", help="no window: the start and the end into this image")
     args = ap.parse_args(argv)
-    M, D, trace, truth = match(args.x, args.y, args.deg, args.d_max, args.metric, args.max_iter, args.noise)
+    M, D, trace, truth = match(args.x, args.y, args.deg, args.d_max, args.max_iter, args.noise)
     for line in report(trace, truth, len(D)):
         print(line)
     import matplotlib

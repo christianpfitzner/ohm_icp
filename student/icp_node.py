@@ -48,7 +48,6 @@ PARAMETERS = {
     "d_max": 0.3,               # m: pairs farther apart do not count (STUDENT 1.7); 0 = all count
     "max_iter": 50,             # iterations of ICP at most
     "eps": 1e-7,                # m^2: stop when the error changed by less than this
-    "metric": "point",          # point: point-to-point (Besl and McKay); line: point-to-line (extra task Z)
 }
 RESTART = 5.0                   # s: a longer step (or a step back) means the simulator was restarted
 CELL = 0.05                     # m: the cloud keeps one point per cell of this size
@@ -71,7 +70,7 @@ class IcpNode(Node):
         self.create_timer(1.0, self.draw_cloud)
         start = "the identity" if self.task == 1 else "the odometry"
         self.get_logger().info(
-            f"task {self.task} (ICP from {start}, point-to-{self.p['metric']}), every {self.p['every']}. scan, "
+            f"task {self.task} (ICP from {start}), every {self.p['every']}. scan, "
             f"d_max {self.p['d_max']} m, "
             f"max_iter {self.p['max_iter']}, eps {self.p['eps']:g}; waiting for /{robot}/scan and /{robot}/odom")
 
@@ -128,7 +127,7 @@ class IcpNode(Node):
         guess = scan_odometry.odom_guess(self.model[2], odom) if self.task >= 2 else None
         begin = time.perf_counter()
         T, info = icp.icp(self.model[1], data, guess, max_iter=int(self.p["max_iter"]), eps=float(self.p["eps"]),
-                          d_max=float(self.p["d_max"]), metric=str(self.p["metric"]))
+                          d_max=float(self.p["d_max"]))
         ms = (time.perf_counter() - begin) * 1e3
         before = self.model_pose                                  # where the robot was at the model
         self.pose = scan_odometry.next_pose(self.model_pose, T)

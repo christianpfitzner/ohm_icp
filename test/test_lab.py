@@ -154,5 +154,5 @@ def test_check_finds_the_lab_and_lists_every_block(capsys):
     assert check.find_root() == ROOT
     assert check.main([]) == 0
     out = capsys.readouterr().out
-    for block in ("1.1", "1.2", "1.4", "1.7", "2.1", "task 2", "Z.1", "Z.2"):
+    for block in ("1.1", "1.2", "1.4", "1.5", "1.7", "2.1", "task 2"):
         assert f"\n{block} " in out, block

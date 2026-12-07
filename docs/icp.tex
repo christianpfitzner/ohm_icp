@@ -151,7 +151,6 @@ motions give the pose of the robot: odometry from the laser.
   \item \textbf{Task 2}: ICP with the odometry: each match starts where the odometry says the robot went.
   \item \textbf{Task 3}: a map. You drive the robot through the hall yourself; \thema{slam\_toolbox}, the SLAM
         package of ROS, builds an occupancy grid of the hall and corrects the odometry.
-  \item \textbf{Extra task}: point-to-line ICP, if time is left.
 \end{itemize}
 
 \begin{table}[ht]\centering
@@ -169,7 +168,6 @@ min & task & done when \\
 100--120 & \cref{sec:task2} ICP with odometry & \cref{tab:odom} is filled in \\
 120--130 & break & \\
 130--180 & \cref{sec:task3} A map with \thema{slam\_toolbox} & the map is saved, \cref{tab:slam} is filled in \\
-& \cref{sec:extra} Extra task: point-to-line & if time is left \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -857,88 +855,5 @@ maps per second on \thema{/map} & \\
 \datei{hall\_map.pgm} is saved and \cref{tab:slam} is filled in.
 \end{checkpoint}
 \solution{task3}
-
-\newpage
-\section{Extra task: point-to-line\hfill{\normalsize\mdseries\color{ohmgrey}if time is left}}
-\label{sec:extra}
-\running{}{-p task:=1 -p metric:=line}
-
-ICP alone came out some 6\,\% short in \cref{tab:dmax}: each match finds a little less motion than the robot made. Two scans
-hit a wall at different places. The true partner of a point \(\vec d_i\) is a place on the wall between two
-points of \(M\), not a point of \(M\). Point-to-point pulls \(\vec d_i\) onto its closest point \(\vec m_i\) and
-stops where every point sits on an old neighbour. Point-to-line only counts the distance of the moved point to
-the line through \(\vec m_i\) along the wall, the line with the normal \(\vec n_i\) (\cref{fig:pointline}). Sliding along the wall
-costs nothing:
-\begin{equation*}
-  E_\text{line}(\matsym R, \vec t) = \sum_i \big(\vec n_i\T (\matsym R \vec d_i + \vec t - \vec m_i)\big)^2 .
-\end{equation*}
-There is no closed form as (4.14). For a small angle \(\matsym R(\phi)\, \vec d \approx \vec d + \phi\,(-d_y,\ d_x)\T\),
-and each distance becomes linear in \(\vec u = (t_x,\ t_y,\ \phi)\T\):
-\begin{equation*}
-  e_i \approx r_i + \matsym J_i \vec u , \qquad r_i = \vec n_i\T (\vec d_i - \vec m_i) , \qquad
-  \matsym J_i = \big(n_x,\ \ n_y,\ \ n_y d_x - n_x d_y\big) .
-\end{equation*}
-With all pairs stacked, the \(\vec u\) with the smallest \(\sum_i e_i^2\) solves the \(3\times3\) system
-\(\matsym J\T \matsym J\, \vec u = -\matsym J\T \vec r\). That is step 2; steps 1, 3 and 4 stay as they are.
-
-\begin{figure}[ht]
-  \centering
-  \resizebox{\linewidth}{!}{\input{figures/pointline.tikz}}
-  \caption{One wall, scanned twice. Grey the points of \(M\), amber those of \(D\), blue the error of each pair,
-    dashed red the line through \(\vec m_i\).
-    Left, point-to-point: the smallest error moves \(D\) onto the old points, also along the wall. Right,
-    point-to-line: only the part along \(\vec n_i\) counts, so \(D\) moves straight onto the wall.}
-  \label{fig:pointline}
-\end{figure}
-
-The normal at \(\vec m_i\) comes from \(\vec m_i\) and its four closest neighbours in \(M\). Shifted by their
-mean they scatter along the wall and hardly across it. Of their \(2\times2\) scatter matrix
-\(\matsym C = \sum \vec p\,' \vec p\,'^{\mathsf T}\) the eigenvector to the larger eigenvalue points along the
-wall, the one to the smaller eigenvalue across it: the normal.
-
-\begin{todo}{Z.1}
-\where{\datei{icp.py}, \thema{normals(M, k)}, inside the loop over the points}
-\given{\thema{P}, \(k\times2\): the point and its \(k-1\) closest neighbours; \thema{np.linalg.eigh(C)} gives
-       the eigenvalues ascending and the eigenvectors as columns, of length 1}
-\result{\thema{N[i]}, the eigenvector of \(\matsym C\) to the smaller eigenvalue}
-\test{\thema{python3 check.py Z.1}}
-\end{todo}
-
-\begin{todo}{Z.2}
-\where{\datei{icp.py}, \thema{best\_transform\_line(M, D, N)}}
-\given{\thema{M}, \thema{D}, \thema{N}, all \(N\times2\): row \(i\) of each belongs to pair \(i\)}
-\result{\thema{r} (\(N\) numbers), \thema{J} (\(N\times3\)) and \thema{u} with \thema{np.linalg.solve}. The
-       \thema{return se2(...)} is below your lines}
-\test{\thema{python3 check.py Z.2}}
-\end{todo}
-
-First the room: \thema{python3 student/synthetic.py -{}-metric line -{}-d-max 0.3}. Then the loop: one lap
-with the node as in \emph{Running} (\thema{d\_max} 0.3 is the default). Fill in \cref{tab:line}; the row
-point-to-point is from \cref{tab:synthetic} and \cref{tab:dmax}.
-
-\begin{table}[ht]\centering
-\renewcommand{\arraystretch}{1.4}
-\caption{Point-to-point and point-to-line, both with \thema{d\_max} 0.3. Fill in.}
-\label{tab:line}
-\begin{tabular}{@{}p{2.8cm}p{1.9cm}p{1.9cm}p{2.0cm}p{2.6cm}p{1.8cm}@{}}
-\toprule
-& \multicolumn{2}{l}{the room} & \multicolumn{3}{l}{one lap, task 1} \\
-step 2 & iterations & off by, m & driven in m & error, m and \textdegree & iterations \\
-\midrule
-point-to-point & & & & & \\
-point-to-line & & & & & \\
-\bottomrule
-\end{tabular}
-\end{table}
-
-\begin{itemize}
-  \item Why is the path of point-to-line no longer too short?
-  \item Why does point-to-line need fewer iterations?
-  \item A long corridor, nothing but two parallel walls: every normal points across. Which part of
-        \(\vec u\) can point-to-line not find there? What does that do to \(\matsym J\T \matsym J\)?
-\end{itemize}
-
-\expected[\thema{metric:=line}; ]{line}
-\solution{extra}
 
 \end{document}
