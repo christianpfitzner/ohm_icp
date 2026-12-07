@@ -8,8 +8,8 @@ The four steps of the script, section 4.1.3, and where they are:
 
     1  closest_points    for every d_j the closest m_i (brute force)                 STUDENT 1.2
     2  best_transform    R and t from the pairs: centroids, eq. 4.14 and 4.17         STUDENT 1.3, 1.4
-    3  icp               apply the step to D, put it on top of T                      STUDENT 1.5
-    4  icp               stop when the error no longer gets smaller                   given
+    3  apply_step        move D by the step, add the step to T                        STUDENT 1.5
+    4  icp               the loop: steps 1 to 3 until the error no longer changes     given
        pairs_kept        the weights of eq. 4.3: a pair too far apart does not count  STUDENT 1.7
 
 Extra task, point-to-line (metric="line"): step 2 minimises the distance of each d to the line through its
@@ -71,8 +71,29 @@ def best_transform(M, D):
     return se2(t[0], t[1], phi)
 
 
+def apply_step(T_step, T, D_now):
+    """Step 3: move the data by the step of this iteration, and add the step to the transform so far (STUDENT 1.5).
+
+    Args:
+        T_step: 3 x 3 transform found in step 2 of this iteration.
+        T: 3 x 3 transform of all iterations before: D_now = T applied to the original D.
+        D_now: N_d x 2 numpy array, the data set where it is now.
+
+    Returns:
+        A tuple (T, D_now): T now holds both, first the old T, then T_step; D_now moved by T_step.
+
+    Example: iteration 1 finds T_1, iteration 2 finds T_2 for the points already moved by T_1. A point d ends at
+    T_2 (T_1 d): as one matrix T_2 @ T_1, the newest step on the left.
+    """
+    # D_now moved by T_step (transform(T_step, D_now)); then T with T_step added: the matrix product, T_step on
+    # the left
+    # TODO STUDENT 1.5
+    raise NotImplementedError("STUDENT 1.5")
+    return T, D_now
+
+
 def icp(M, D, T_init=None, max_iter=50, eps=1e-7, d_max=0.0, trace=None, metric="point"):
-    """The ICP loop, steps 1 to 4 of the script (STUDENT 1.5 is step 3).
+    """The ICP loop, steps 1 to 4 of the script. Given; your blocks are the functions it calls.
 
     Args:
         M: N_m x 2 numpy array, the model (the older scan).
@@ -81,41 +102,47 @@ def icp(M, D, T_init=None, max_iter=50, eps=1e-7, d_max=0.0, trace=None, metric=
         max_iter: At most this many iterations.
         eps: Step 4: stop when the error of eq. 4.4 (m^2) changed by less than this.
         d_max: Pairs farther apart than this do not count (STUDENT 1.7); 0 = every pair counts.
-        trace: A list, or None. Every iteration appends (T, index, keep, error) to it: the transform so far,
-            the pairs of step 1 and which of them counted, the error (student/synthetic.py draws them).
+        trace: A list, or None. Every iteration appends (T, index, keep, error) to it (student/synthetic.py
+            draws them).
         metric: "point" (Besl and McKay) or "line" (point-to-line, the extra task).
 
     Returns:
         A tuple (T, info): T, 3 x 3, maps D onto M; info, a dict with iterations, error, pairs and points.
     """
     T = np.eye(3) if T_init is None else np.array(T_init, dtype=float)
-    D_now = transform(T, D)                            # D, moved by the transform so far
-    N = normals(M) if metric == "line" else None       # the normals of the model, once per match
+    D_now = transform(T, D)
+    N = normals(M) if metric == "line" else None
     error_prev, error, used, iteration = math.inf, math.inf, 0, 0
     for iteration in range(1, max_iter + 1):
-        index, distance = closest_points(D_now, M)                         # step 1
-        keep = pairs_kept(distance, d_max)
+        index, distance = closest_points(D_now, M)                         # step 1: the pairs
+        keep = pairs_kept(distance, d_max)                                 #   which pairs count
         used = int(np.count_nonzero(keep))
-        if used < 2:                                                       # nothing left to match
+        if used < 2:
             break
-        if metric == "line":                                               # step 2
-            T_step = best_transform_line(M[index[keep]], D_now[keep], N[index[keep]])
-        else:
-            T_step = best_transform(M[index[keep]], D_now[keep])
-        # step 3: move D_now by T_step, and put T_step on top of T (the newest step on the left)
-        # TODO STUDENT 1.5
-        raise NotImplementedError("STUDENT 1.5")
-        diff = M[index[keep]] - D_now[keep]
-        if metric == "line":                           # the squared distance to the line through the partner
-            error = float(np.mean(np.sum(N[index[keep]] * diff, axis=1) ** 2))
-        else:
-            error = float(np.mean(np.sum(diff ** 2, axis=1)))                  # eq. 4.4
+        pairs = (M[index[keep]], None if N is None else N[index[keep]])     # the partners (and their normals)
+        T_step = step_transform(pairs[0], D_now[keep], pairs[1])            # step 2
+        T, D_now = apply_step(T_step, T, D_now)                            # step 3
+        error = pair_error(pairs[0], D_now[keep], pairs[1])                # eq. 4.4
         if trace is not None:
             trace.append((T.copy(), index, keep, error))
         if abs(error_prev - error) < eps:                                  # step 4
             break
         error_prev = error
     return T, {"iterations": iteration, "error": error, "pairs": used, "points": len(D)}
+
+
+def step_transform(M, D, N=None):
+    """Step 2 for the pairs (D[i], M[i]): point-to-point (best_transform), or point-to-line with the normals N."""
+    return best_transform(M, D) if N is None else best_transform_line(M, D, N)
+
+
+def pair_error(M, D, N=None):
+    """The mean squared error of the pairs, eq. 4.4; with the normals N the squared distance to the line through
+    the partner (point-to-line)."""
+    diff = M - D
+    if N is not None:
+        return float(np.mean(np.sum(N * diff, axis=1) ** 2))
+    return float(np.mean(np.sum(diff ** 2, axis=1)))
 
 
 def pairs_kept(distance, d_max):

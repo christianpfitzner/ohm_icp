@@ -367,11 +367,13 @@ and as one transform
 \end{todo}
 
 \begin{todo}{1.5}
-\where{\datei{icp.py}, \thema{icp(M, D)}, step 3 of the loop; steps 1, 2 and 4 are given around it}
-\given{\thema{D\_now}, the points of \(D\) moved so far; \thema{T}, the transform so far; \thema{T\_step}, the
-       result of step 2 in this iteration; \thema{transform(T, P)} moves every row of \thema{P}}
-\result{two lines: \thema{D\_now} moved by \thema{T\_step}, then \thema{T} with \thema{T\_step} on top of it
-       (the note below)}
+\where{\datei{icp.py}, \thema{apply\_step(T\_step, T, D\_now)}, step 3. \thema{icp()} below it is the loop of
+       steps 1 to 4 and is given: it calls your functions of 1.2 to 1.5 in each iteration}
+\given{\thema{T\_step}, the transform step 2 found in this iteration; \thema{T}, the transform of all iterations
+       before; \thema{D\_now}, the points of \(D\) moved by \thema{T}; \thema{transform(T, P)} moves every row of
+       \thema{P}}
+\result{two lines: \thema{D\_now} moved by \thema{T\_step}; \thema{T} with \thema{T\_step} added (the note
+       below)}
 \test{\thema{python3 check.py 1.5}}
 \end{todo}
 

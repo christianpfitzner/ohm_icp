@@ -85,6 +85,15 @@ def test_task1_3_and_1_4_best_transform_finds_any_motion_from_known_pairs(x, y, 
     assert T == pytest.approx(T_true, abs=1e-9), "with the right pairs one step is enough; atan2, not atan"
 
 
+def test_task1_5_apply_step_moves_the_points_and_puts_the_step_left():
+    T = icp.se2(1.0, 0.0, math.radians(90.0))
+    T_step = icp.se2(0.0, 0.5, math.radians(4.0))
+    D_now = np.array([[1.0, 0.0], [0.0, 2.0]])
+    T_new, D_new = icp.apply_step(T_step, T, D_now.copy())
+    assert D_new == pytest.approx(icp.transform(T_step, D_now)), "D_now moved by T_step"
+    assert T_new == pytest.approx(T_step @ T), "the newest step on the left: T_step @ T, not T @ T_step"
+
+
 def test_task1_5_icp_finds_a_small_motion_of_the_room():
     M = room()
     T_true = icp.se2(0.15, -0.08, math.radians(4.0))
